@@ -2,7 +2,7 @@
 
 [Bản đồ phát triển](roadmap.md) · [Kiểm tra V1](nghiem-thu.md) · [Mẫu tháng 11](bao-cao-2026-11.md) · [Nguồn CRM](nguon-crm.md)
 
-Bản thử nghiệm chạy ngoại tuyến bằng Python 3.9+ và SQLite. Tất cả lệnh bên dưới xuất phát từ thư mục LocalQA. Chạy bộ kiểm tra bằng `python3 accept_v1.py`. Không cần Ollama hoặc khóa API để lập báo cáo.
+Bản thử nghiệm chạy ngoại tuyến bằng Python 3.10+ và SQLite. Tất cả lệnh bên dưới xuất phát từ thư mục LocalQA. Chạy bộ kiểm tra bằng `python3 accept_v1.py`. Không cần Ollama hoặc khóa API để lập báo cáo.
 
 ## Khởi tạo an toàn
 

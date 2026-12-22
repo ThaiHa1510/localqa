@@ -158,6 +158,8 @@ Người dùng yêu cầu thêm một agent để viết câu đánh giá độc
 - Mâu thuẫn trong bộ độc lập đạt 0/3: các câu đều bị từ chối trước khi tới audit, nên mâu thuẫn không bị giấu nhưng cũng không được báo.
 - `RELATED_OVERLAP` mới được hiệu chỉnh trên một cặp mâu thuẫn thật.
 
+**Đính chính (2026-12-22, sau R5):** lần CI đầu cho commit R4 (`222c57b`) **lỗi ở job Python 3.9**. Job này hỏng ngay bước `setup-python`, vì runner `ubuntu-latest` (Ubuntu 26.04) không còn bản dựng 3.9; job 3.12 qua đầy đủ, kể cả `accept_v1`. Đã đổi ma trận CI sang 3.10 và 3.12 (3.10 là bản thấp nhất có trên Ubuntu 26.04), nâng lên `actions/checkout@v5` và `actions/setup-python@v6` (Node 24). README và các tài liệu nay ghi "Python 3.10+", vì đó là phiên bản thấp nhất được CI kiểm.
+
 **Rollback:** `python3 history.py restore r3-phu-dinh-ky` (có `--force` nếu đã thêm dữ liệu mới), hoặc `git revert` commit R4 rồi chạy `evaluate_rag.py --save-weights`.
 
 ---

@@ -9,7 +9,7 @@ Hai câu hỏi dưới đây dùng cùng thuật ngữ nhưng cần hai loại b
 | Model học cách đọc số và dẫn nguồn ra sao? | [campaigns.py](../demo_business/campaigns.py) | Truy vấn tổng hợp chiến dịch và mẫu JSONL |
 | Sửa code xong kiểm tra bằng gì? | [accept_v1.py](../accept_v1.py) | Bộ kiểm thử, đánh giá truy xuất và tái tạo dataset |
 
-Chạy lệnh từ thư mục có `app.py` và `README.md`. Phần đọc tài liệu và báo cáo dùng Python 3.9+ với thư viện chuẩn. Các ví dụ dưới đây chạy được khi tắt mạng.
+Chạy lệnh từ thư mục có `app.py` và `README.md`. Phần đọc tài liệu và báo cáo dùng Python 3.10+ với thư viện chuẩn. Các ví dụ dưới đây chạy được khi tắt mạng.
 
 ## 1. Kiến trúc hiện tại
 

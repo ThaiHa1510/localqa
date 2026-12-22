@@ -2,7 +2,7 @@
 
 Với bản RAG V3, chạy thêm `python -m unittest discover -s tests_processor -v` và `python evaluate_v3.py`. Đọc [các điều kiện chuyển sang thử nghiệm nội bộ](rag-v3.md) để phân biệt phạm vi của bộ CRM giả lập với kiểm định hệ thống thật.
 
-Chạy từ thư mục LocalQA bằng Python 3.9 trở lên. Không yêu cầu mạng, API key hay GPU.
+Chạy từ thư mục LocalQA bằng Python 3.10 trở lên. Không yêu cầu mạng, API key hay GPU.
 
 ```bash
 python3 accept_v1.py

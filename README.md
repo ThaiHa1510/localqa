@@ -13,7 +13,7 @@ Nếu tìm thiếu tài liệu, bắt đầu với bài Semantic Search. Nếu �
 
 **CRM V1** · [Cài đặt và quy tắc](docs/crm-v1.md) · [Dữ liệu mở và MLX](docs/nguon-crm.md) · [Roadmap và ưu tiên](docs/roadmap.md) · [Tiêu chí nghiệm thu](docs/nghiem-thu.md)
 
-LocalQA trả lời câu hỏi bằng cách **trích nguyên văn** một dòng trong tài liệu nội bộ, kèm tên tệp và số dòng. Khi không tìm thấy căn cứ, nó nói "Chưa đủ bằng chứng". Khi các nguồn ghi số liệu khác nhau, nó chỉ ra vị trí để người dùng tự đối chiếu, không tự chọn một bên. Phần lõi chỉ cần Python 3.9+ và không phải cài gói nào.
+LocalQA trả lời câu hỏi bằng cách **trích nguyên văn** một dòng trong tài liệu nội bộ, kèm tên tệp và số dòng. Khi không tìm thấy căn cứ, nó nói "Chưa đủ bằng chứng". Khi các nguồn ghi số liệu khác nhau, nó chỉ ra vị trí để người dùng tự đối chiếu, không tự chọn một bên. Phần lõi chỉ cần Python 3.10+ và không phải cài gói nào.
 
 ```
 câu hỏi ─► processor ─► research ─► (Qwen/Ollama, tùy chọn) ─► audit ─► câu trả lời có nguồn
