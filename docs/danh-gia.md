@@ -25,22 +25,27 @@ python3 evaluate_rag.py --strict --save-weights   # đạt thì ghi .localqa_wei
 
 Khi một chỉ số tệ đi, các dòng `✗ [mong đợi → nhận được]` cho biết câu nào và hệ thống đã trả gì.
 
-### Kết quả hiện tại (2026-12-22, R2)
+### Kết quả hiện tại (2026-12-22, R3)
 
 Tập hồi quy, chạy kèm `--strict`:
 
-| Kho | Giai đoạn | Tìm đúng | Trả nhầm | Từ chối nhầm | Từ chối đúng | Mâu thuẫn |
-|---|---|---|---|---|---|---|
-| `data/` (24 đoạn, 47 mẫu, 50 câu) | sau huấn luyện | **27/27** | 0/27 | 0/27 | **19/19** | **4/4** |
-| `demo_business/rag/` (35 đoạn, 37 mẫu, 36 câu) | sau huấn luyện | **25/25** | 0/25 | 0/25 | **11/11** | – |
+| Kho | Tìm đúng | Trả nhầm | Từ chối nhầm | Từ chối đúng | Mâu thuẫn |
+|---|---|---|---|---|---|
+| `data/` (24 đoạn, 47 mẫu, 59 câu) | **32/32** | 0/32 | 0/32 | **22/22** | **5/5** |
+| `demo_business/rag/` (35 đoạn, 37 mẫu, 46 câu) | **32/32** | 0/32 | 0/32 | **14/14** | – |
 
 Các câu đánh giá có thể mang trường `category` (phủ định, khác đơn vị, nguồn hết hiệu lực, kỳ giao nhau) để lọc theo nhóm. Lịch sử từng vòng, cách đo và lý do thay đổi xem trong [lich-su-phat-trien.md](lich-su-phat-trien.md).
 
-**Đo khách quan R2.** Một lô 23 câu mới được chạy bằng cả code R1.1 lẫn code R2. Hai bản cho **kết quả giống nhau**: tìm đúng 10/14, trả nhầm 1, từ chối đúng 7/7, mâu thuẫn 1/2. Nghĩa là các quy tắc R2 sửa được những ca đã biết mà không làm hỏng câu nào, nhưng chưa giúp gì thêm với cách hỏi chưa gặp.
+**Đo khách quan R3.** Lô 18 câu được viết và niêm phong *trước khi* sửa code, chỉ chạy một lần ở cuối vòng:
+
+| Code | Tìm đúng | Trả nhầm | Từ chối đúng | Mâu thuẫn |
+|---|---|---|---|---|
+| R2 | 6/11 | 0 | 5/6 | 1/1 |
+| R3 | 9/11 | 0 | 5/6 | 1/1 |
 
 ### Khoảng trống đã biết
 
-`eval/rag_eval_gaps.json` (7 câu) và `demo_business/rag/eval_gaps.json` (9 câu) chứa các câu hệ thống còn trả lời sai. Hai tệp này **không** chạy trong `--strict` hay `accept_v1.py`, nhưng nên đo sau mỗi thay đổi và chuyển một câu sang tập chính khi nó đã đạt:
+`eval/rag_eval_gaps.json` (7 câu) và `demo_business/rag/eval_gaps.json` (8 câu) chứa các câu hệ thống còn trả lời sai. Từ R3, **không câu nào trong hai tệp này là trả nhầm**: tất cả là từ chối nhầm, hoặc báo mâu thuẫn nhầm ("Hóa đơn issued nghĩa là gì"). Hai tệp này **không** chạy trong `--strict` hay `accept_v1.py`, nhưng nên đo sau mỗi thay đổi và chuyển một câu sang tập chính khi nó đã đạt:
 
 ```bash
 python3 evaluate_rag.py --eval-file eval/rag_eval_gaps.json
@@ -48,16 +53,7 @@ python3 evaluate_rag.py --data-dir demo_business/rag \
     --train-file demo_business/rag/train.json --eval-file demo_business/rag/eval_gaps.json
 ```
 
-Các lỗi cần ưu tiên:
-
-- **Trả nhầm vì mất từ phủ định:** câu "Tỷ lệ thắng khi không có lead thì sao" trích `glossary.md:9`. Từ "không" nằm trong `STOP`, nên câu hỏi chỉ còn "tỷ lệ thắng lead".
-- **Từ chối nhầm câu hỏi theo kỳ** (3 câu): nguyên nhân là cổng số, vì dòng định nghĩa không chứa "tháng 10" hay "tháng 11".
-- **Báo mâu thuẫn nhầm:** câu "Hóa đơn issued nghĩa là gì".
-- Các câu còn lại bị từ chối nhầm vì dùng từ chưa có trong nguồn và chưa được học.
-
-Kết quả trên chạy không dùng Ollama. Xem [nghiệm thu V1](nghiem-thu.md) để chạy lại và kiểm tra riêng báo cáo SQL.
-
-Tập đánh giá còn nhỏ, nên các con số trên chỉ cho thấy xu hướng, chưa đủ để kết luận thống kê. Hãy mở rộng `eval/` cùng lúc với kho.
+Nguyên nhân chính còn lại: câu hỏi dùng từ không có trong nguồn và chưa được học ("gấp", "kích thước", "thành phố", "một nửa", "tháng sau/trước"), nên cổng `MIN_EXPLAINED` chặn. Muốn cải thiện thì cần thêm mẫu train, hoặc đổi sang retriever ngữ nghĩa.
 
 ## 2. LoRA: `lora/evaluate.py`
 

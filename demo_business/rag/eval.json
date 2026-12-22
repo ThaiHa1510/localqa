@@ -170,5 +170,61 @@
  {
   "question": "Lead từ TikTok có hợp lệ không",
   "expect": "refuse"
+ },
+ {
+  "question": "Hóa đơn phát hành tháng 10 nhưng thu tiền tháng 11 thì tiền thu tính vào tháng nào",
+  "source": "metric_definitions.md",
+  "quote": "không phụ thuộc ngày phát hành hóa đơn",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Lead tạo tháng 11 thắng tháng 12 có tính vào cohort tháng 11 không",
+  "source": "metric_definitions.md",
+  "quote": "Tỷ lệ thắng cohort",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Tỷ lệ thắng khi không có lead thì sao",
+  "source": "metric_definitions.md",
+  "quote": "tỷ lệ là N/A"
+ },
+ {
+  "question": "Lead không có won_at thì có ở trạng thái won được không",
+  "source": "glossary.md",
+  "quote": "bắt buộc có won_at",
+  "category": "phủ định"
+ },
+ {
+  "question": "Hoàn tiền có làm giảm giá trị hóa đơn không",
+  "source": "metric_definitions.md",
+  "quote": "không tự làm giảm giá trị hóa đơn",
+  "category": "phủ định"
+ },
+ {
+  "question": "Doanh thu tháng 11 có tính hóa đơn void không",
+  "source": "metric_definitions.md",
+  "quote": "Hóa đơn void bị loại",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Tiền thu tháng 12 cho hóa đơn phát hành tháng 11 tính vào tháng nào",
+  "source": "metric_definitions.md",
+  "quote": "không phụ thuộc ngày phát hành hóa đơn",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Doanh thu tháng 11 năm 2026 của An Phú là bao nhiêu",
+  "expect": "refuse",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Có bao nhiêu lead mới trong tháng 10",
+  "expect": "refuse",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Doanh nghiệp An Phú có bao nhiêu khách hàng",
+  "expect": "refuse",
+  "category": ""
  }
 ]

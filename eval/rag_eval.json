@@ -232,5 +232,55 @@
  {
   "question": "Ai là CEO của Sen",
   "expect": "refuse"
+ },
+ {
+  "question": "Sen không gửi mã xác thực bằng kênh nào",
+  "source": "sen_handbook.md",
+  "quote": "không gửi mã xác thực qua SMS",
+  "category": "phủ định"
+ },
+ {
+  "question": "Gói Doanh nghiệp Sen có giới hạn số người dùng không",
+  "source": "sen_handbook.md",
+  "quote": "không giới hạn số người dùng",
+  "category": "phủ định"
+ },
+ {
+  "question": "Gói Sen Cơ bản không giới hạn người dùng phải không",
+  "expect": "refuse",
+  "category": "phủ định"
+ },
+ {
+  "question": "Khách hàng Sen có bao nhiêu ngày để xuất dữ liệu khi chấm dứt hợp đồng",
+  "source": "sen_handbook.md",
+  "quote": "14 ngày",
+  "category": "thường"
+ },
+ {
+  "question": "Sen hỗ trợ TOTP không",
+  "source": "sen_handbook.md",
+  "quote": "ứng dụng TOTP",
+  "category": "thường"
+ },
+ {
+  "question": "Uptime Sen tháng 11 năm 2026 là bao nhiêu",
+  "expect": "refuse",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Sen phát hành bản cập nhật tháng 12 vào ngày nào",
+  "source": "sen_handbook.md",
+  "quote": "thứ Ba của tuần thứ hai",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Sen có hỗ trợ tiếng Nhật không",
+  "expect": "refuse",
+  "category": ""
+ },
+ {
+  "question": "Giới hạn tải lên của Sen bao nhiêu",
+  "expect": "conflict",
+  "category": ""
  }
 ]

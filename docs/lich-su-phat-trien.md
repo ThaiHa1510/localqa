@@ -61,6 +61,55 @@ python3 accept_v1.py
 
 ---
 
+## R3 · 2026-12-22 · Phủ định là ràng buộc, số chỉ kỳ là tham số
+
+**Ảnh chụp:** `r3-phu-dinh-ky` (trước: `r2-xep-hang-chi-thi`) · **Git:** commit "R3: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu**
+- Phần "Còn mở" của R2: một ca trả nhầm do mất từ phủ định ("Tỷ lệ thắng khi không có lead thì sao") và 3 ca từ chối nhầm do cổng số chặn câu hỏi theo kỳ.
+- [roadmap.md](roadmap.md), P1: hai nhóm câu phủ định và kỳ giao nhau.
+- [report_policy.md](../demo_business/rag/report_policy.md): số liệu chính thức chỉ lấy từ SQL. Đây là căn cứ để từ chối câu hỏi giá trị theo kỳ.
+
+**Phương pháp:** rút kinh nghiệm từ R2 (chỉnh ngưỡng trên chính câu lỗi), lô 18 câu kiểm tra được viết và niêm phong **trước khi** sửa code. Hash lô niêm phong: `66fb3d0d3737afbd` (data), `5ec1a5fe543b79d0` (biz). Lô này chỉ chạy một lần ở cuối, bằng cả code R2 và R3.
+
+**Thay đổi** (chỉ trong `research.py`; `processor.STOP` giữ nguyên vì `ingestion/` và `lora/` cũng dùng)
+- `terms()` cho đoạn và `question_terms()` cho câu hỏi: giữ "không" mang nghĩa phủ định, bỏ "không" là trợ từ hỏi ở cuối câu (`TRAILING`), bỏ các từ ghép `NOT_NEGATION` ("không gian"…).
+- Cổng số mở rộng thành cổng số và phủ định: câu hỏi phủ định chỉ được trả lời bằng đoạn có phủ định.
+- `PERIOD`: số sau "tháng/quý/năm/kỳ" được bỏ khỏi bước khớp. `asks_period_value()`: nếu câu có kỳ và hỏi giá trị ("bao nhiêu", "mấy"…) thì từ chối.
+- Thêm 2 unit test (tổng 16). Đã kiểm chứng cả hai test đều hỏng với `research.py` của R2.
+- Gộp 18 câu niêm phong vào eval, chia lại thành tập hồi quy (59 + 46 câu) và gaps (7 + 8 câu).
+
+**Quá trình**
+1. Chỉ giữ "không" thì chưa đủ: dòng sai vẫn đứng đầu nhờ điểm học được (1,04 so với 0,65), do train có "Lead lost có tính vào tỷ lệ thắng không". Phải coi phủ định là ràng buộc, giống cổng số.
+2. Lô niêm phong lộ ra câu "Gói Sen Cơ bản không giới hạn người dùng phải không" lọt cổng, vì dòng nguồn có "không gian làm việc". Đã thêm `NOT_NEGATION`. Vì sửa **sau khi** xem kết quả niêm phong, câu này không còn là câu kiểm tra sạch.
+
+**Kiểm chứng:** `test_local` 16/16 · `evaluate_rag.py --strict` qua trên hai kho · `accept_v1.py` ra PASS.
+
+**Kết quả**
+
+| Tập | R2 | R3 |
+|---|---|---|
+| Hồi quy `data/` (tìm đúng / từ chối đúng / mâu thuẫn) | 27/27 · 19/19 · 4/4 | 27/27 · 19/19 · 4/4 |
+| Hồi quy `demo_business/rag/` | 25/25 · 11/11 | 25/25 · 11/11 |
+| Gaps: số câu đạt / trả nhầm | 0 / 1 | **3 / 0** |
+| **Lô niêm phong** (tìm đúng / trả nhầm / từ chối đúng) | 6/11 · 0 · 5/6 | **9/11** · 0 · 5/6 |
+
+Sau khi gộp và chia lại: tập hồi quy `data/` đạt 32/32, 22/22, 5/5; `demo_business/rag/` đạt 32/32, 14/14. Hai tập gaps không còn câu nào trả nhầm.
+
+Đây là vòng đầu tiên cải thiện được trên câu hỏi chưa gặp. Ba câu tìm thêm được đều thuộc nhóm hỏi theo kỳ.
+
+**Hash (12 ký tự đầu, so với r2):** `research.py` `87afd322bf32` → `beab787d1a51` · `test_local.py` `992f823189eb` → `62dea1c777dd` · `demo_business/rag/.localqa_weights.json` `17670e0139e2` → `8045051c9bdb` · `data/.localqa_weights.json` không đổi.
+
+**Còn mở**
+- Từ chối nhầm vì từ chưa học ("gấp", "kích thước", "một nửa", "tháng sau/trước"): 14 câu trong gaps. Đây là giới hạn của retriever theo từ khóa.
+- Câu "Hóa đơn issued nghĩa là gì" bị báo mâu thuẫn nhầm.
+- `VALUE` chỉ có 4 mẫu từ, câu hỏi giá trị viết kiểu khác ("doanh thu tháng 11 đạt?") có thể lọt qua.
+- Còn hai nhóm trong roadmap P1 chưa có câu đánh giá trong kho thật: số giống nhau khác đơn vị, và tài liệu có chỉ thị lạ (mới kiểm bằng unit test).
+
+**Rollback:** `python3 history.py restore r2-xep-hang-chi-thi`, hoặc `git revert` commit R3 rồi chạy `evaluate_rag.py --save-weights` cho `demo_business/rag/`.
+
+---
+
 ## R2 · 2026-12-22 · Sửa xếp hạng (trả nhầm, bỏ sót mâu thuẫn), chặn chỉ thị cài cắm, eval P1
 
 **Ảnh chụp:** `r2-xep-hang-chi-thi` (trước: `r1.1-lich-su`) · **Git:** commit "R2: …" trên `main`

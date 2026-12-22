@@ -1,8 +1,48 @@
+import re, unicodedata
 from processor import tokens
 from math import log, sqrt
 
-def features(s):
+# processor.STOP drops "không" because most questions end with it as a yes/no particle
+# ("Sen có SSO không"). Inside a sentence it negates ("lead không ở trạng thái won"),
+# and dropping it there made "Tỷ lệ thắng khi không có lead" match a different line.
+# processor.tokens is shared with ingestion/ and lora/, so the fix lives here.
+NEGATION = 'không'
+TRAILING = {'không', 'ạ', 'à', 'nhỉ', 'nhé', 'vậy', 'chứ', 'hả', 'phải'}
+# A number after a period word is a parameter of the question ("tháng 11"), not a fact
+# a definition must contain, so it is left out of matching and of the number gate.
+PERIOD = re.compile(r'\b(tháng|quý|năm|kỳ)\s+(\d{1,4})\b')
+# ...but asking for the value of a period is a report query: official figures come
+# from SQL reports (report_policy.md), never from a RAG passage.
+VALUE = re.compile(r'\b(bao nhiêu|mấy|số lượng|tổng cộng)\b')
+
+# Compounds where "không" is not a negation ("không gian làm việc" = workspace).
+NOT_NEGATION = re.compile(r'\bkhông\s+(gian|khí|quân|phận|lưu|dây)\b')
+
+def _words(s):
+    return re.findall(r'\w+', unicodedata.normalize('NFC', s.lower()))
+
+def _negated(words):
+    return NEGATION in _words(NOT_NEGATION.sub('', ' '.join(words)))
+
+def terms(s):
+    """Passage terms: processor.tokens plus the negation word wherever it appears."""
     t = tokens(s)
+    return t | {NEGATION} if _negated(_words(s)) else t
+
+def question_terms(s):
+    """Question terms: negation kept only before the trailing particles, period numbers removed."""
+    words = _words(PERIOD.sub(r'\1', s))
+    while words and words[-1] in TRAILING:
+        words.pop()
+    t = tokens(' '.join(words))
+    return t | {NEGATION} if _negated(words) else t
+
+def asks_period_value(q):
+    q = unicodedata.normalize('NFC', q.lower())
+    return bool(PERIOD.search(q) and VALUE.search(q))
+
+def features(s):
+    t = question_terms(s)
     # Sorted so that fit() writes the same weights file on every run (set order varies
     # with PYTHONHASHSEED, which changes key order and float summation order).
     return {w:1/sqrt(len(t)) for w in sorted(t)}
@@ -34,7 +74,7 @@ def idf_table(docs):
     """Inverse document frequency: rare words weigh more than words found everywhere."""
     df = {}
     for _,_,s in docs.values():
-        for w in tokens(s):
+        for w in terms(s):
             df[w] = df.get(w,0)+1
     n = len(docs)
     return lambda w: log((n+1)/(df.get(w,0)+1))+1
@@ -56,16 +96,18 @@ LEARNED_MATCH = 0.85
 
 def rank(q,docs,weights):
     x = features(q)
-    if not x:
+    if not x or asks_period_value(q):
         return []
     idf = idf_table(docs)
     total = sum(idf(w) for w in x)
     # A number in the question is a constraint ("ở 2000 °C", "bản 2.0"): a passage that
     # does not contain it answers a different question, however well the words match.
-    numbers = {w for w in x if w.isdigit()}
+    # Negation is a constraint in the same way: an affirmative line cannot answer
+    # "khi không có lead".
+    numbers = {w for w in x if w.isdigit() or w == NEGATION}
     hits, rejected, eligible = [], 0, {}
     for k,(_,_,s) in docs.items():
-        words = tokens(s)
+        words = terms(s)
         if not numbers <= words:
             continue
         eligible[k] = words

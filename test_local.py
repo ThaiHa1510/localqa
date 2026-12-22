@@ -57,6 +57,23 @@ class Tests(unittest.TestCase):
         self.assertTrue(out.startswith('Nguồn có câu dạng chỉ thị'))
         self.assertNotIn('miễn phí',out)
         self.assertIn('30 ngày',audit([1],['a'],self.d,self.d))
+    def test_negation_inside_question_is_a_constraint(self):
+        from research import question_terms
+        self.assertNotIn('không',question_terms('Sen có hỗ trợ CSV không'))      # yes/no particle
+        self.assertIn('không',question_terms('Tỷ lệ thắng khi không có lead thì sao'))
+        from research import terms
+        self.assertNotIn('không',terms('Tối đa 5 người dùng trong một không gian làm việc'))
+        d={'a':('g.md',1,'Lead lost vẫn thuộc mẫu số của tỷ lệ thắng'),
+           'b':('m.md',1,'Tỷ lệ thắng là N/A nếu không có lead trong kỳ')}
+        w=fit(d,[dict(question='Lead lost có tính vào tỷ lệ thắng không',source='g.md',quote='mẫu số')]*3)
+        self.assertEqual(rank('Tỷ lệ thắng khi không có lead thì sao',d,w),['b'])
+        self.assertEqual(rank('Lead lost có tính vào tỷ lệ thắng không',d,w)[0],'a')
+    def test_period_number_is_a_parameter_but_period_value_is_refused(self):
+        d={'a':('m.md',1,'Tiền đã thu tính theo ngày thanh toán, không phụ thuộc ngày phát hành hóa đơn'),
+           'b':('x.md',1,'Sen lưu bản sao lưu 30 ngày')}
+        self.assertEqual(rank('Hóa đơn phát hành tháng 10, thanh toán tháng 11 thì tiền đã thu tính theo ngày nào',d,{}),['a'])
+        self.assertFalse(rank('Tiền đã thu tháng 11 là bao nhiêu',d,{}))
+        self.assertFalse(rank('Sen lưu bản sao lưu 60 ngày',d,{}))         # ordinary numbers still gate
     def test_training_cannot_hide_conflict(self):
         d=dict(self.d,b=('b.md',1,'Sen lưu bản sao lưu 60 ngày'))
         w=fit(d,[dict(question='Sen giữ backup bao lâu',source='a.md',quote='30 ngày')]*3)
