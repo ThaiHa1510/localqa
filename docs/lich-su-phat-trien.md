@@ -65,6 +65,52 @@ python3 accept_v1.py
 
 ---
 
+## R5.1 · 2026-12-23 · Đo V3 với E5
+
+**Ảnh chụp:** `r5.1-do-e5` (trước: `r5-so-sanh-v3`) · **Git:** commit "R5.1: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** phần "Còn mở" của R5, người dùng duyệt việc cài E5. Câu cần trả lời: tìm kiếm ngữ nghĩa thật có giải quyết được việc thiếu từ vựng (21/23 câu từ chối nhầm ở R4) không.
+
+**Thay đổi**
+- Tạo môi trường `.venv-rag` (Python 3.12, `uv`), cài `rag-requirements.txt`: torch 2.16.0, sentence-transformers 5.7.0, transformers 5.27.1. Thư mục này nằm trong `.gitignore`.
+- Tải `intfloat/multilingual-e5-small` vào `models/multilingual-e5-small` (gitignore), chỉ lấy tệp cần cho sentence-transformers (safetensors, tokenizer, cấu hình pooling), 470 MB. `model.safetensors` có SHA-256 `1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477`. Đã xóa thư mục `.cache` mà `huggingface_hub` tạo ra, vì `E5.revision` băm mọi tệp trong thư mục.
+- `compare_retrievers.py` có thêm `--top1`: chỉ đo xếp hạng, bỏ mọi cổng quyết định.
+- Không sửa `research.py`, `rag/` hay dữ liệu.
+
+**Kiểm chứng:** `compare_retrievers.py --e5 models/multilingual-e5-small` (có và không có `--top1`) trên bộ độc lập R4 và tập hồi quy của hai kho, chạy bằng `.venv-rag/bin/python`.
+
+**Kết quả**
+
+Xếp hạng top-1 (đoạn cosine cao nhất có chứa câu trích chuẩn không):
+
+| | Độc lập `data/` | Độc lập `demo_business/rag/` | Hồi quy `data/` | Hồi quy `demo_business/rag/` |
+|---|---|---|---|---|
+| V1 + perceptron (sau cổng) | 2/14 | 3/14 | 32/32 | 32/32 |
+| E5 cosine | **14/14** | **14/14** | 30/32 | 32/32 |
+
+Hệ thống V3 đầy đủ (tìm đúng / trả nhầm / từ chối đúng):
+
+| Hệ thống | Độc lập `data/` | Độc lập `demo_business/rag/` | Hồi quy `data/` | Hồi quy `demo_business/rag/` |
+|---|---|---|---|---|
+| V1 + perceptron | 2/14 · 0 · 7/7 | 3/14 · 0 · 8/8 | 32/32 · 0 · 22/22 | 32/32 · 0 · 14/14 |
+| V3 semantic/hybrid (E5) | 1/14 · 0 · 3/7 | 9/14 · **2** · 2/8 | 1/32 · **1** · 7/22 | 23/32 · **4** · 6/14 |
+
+**Kết luận**
+- **E5 giải được bài toán tìm đoạn.** Mọi câu có đáp án trong bộ độc lập đều có đoạn đúng đứng đầu, kể cả câu dùng từ mượn và văn nói mà V1 từ chối.
+- **V3 không dùng được E5.** Cosine giữa các câu tiếng Việt với E5 dồn vào 0.83–0.93. Ngưỡng `E5.threshold = 0.82` vì thế để lọt gần như mọi đoạn, rồi `service.conflict()` thấy các con số khác nhau và báo mâu thuẫn (`data/`), hoặc trích đoạn sai (CRM). Hybrid cho kết quả y hệt semantic, vì `conflict()` xét toàn bộ đoạn lọt ngưỡng.
+- **Cosine không phân biệt được câu cần từ chối.** Đoạn đứng đầu của câu tiền đề sai có cosine 0.84–0.92, trùng với khoảng 0.86–0.93 của câu có đáp án.
+- **Thử ghép "E5 tìm, cổng V1 quyết định"** (thử nghiệm ngoài repo, không có trong code): ưu tiên V1 khi V1 trả lời, nếu không thì trích đoạn đầu của E5 khi qua cổng số/phủ định của V1, cosine ≥ 0.89, cách hạng 2 ≥ 0.03 và độ phủ từ IDF ≥ 0.4. Ngưỡng chọn trên dev (train, hồi quy, gaps) với điều kiện 0 trả nhầm. Trên bộ độc lập: tìm đúng 2→5 và 3→5, nhưng **mỗi kho có 1 câu trả nhầm**: "Gói Cơ bản có xuất báo cáo PDF như bản 2.0 không" và "Lead won mà khách hủy hợp đồng thì chuyển sang trạng thái nào". Cả hai đều là câu tiền đề sai, mà đoạn đúng chủ đề lại nói về đối tượng khác. **Không đưa vào code.**
+- Vẫn giữ V1 làm retriever chính. Hướng tiếp theo đã rõ: E5 làm bước tìm ứng viên, cộng thêm một bước kiểm tra đoạn có thực sự trả lời câu hỏi không.
+
+**Còn mở**
+- Thiết kế bước kiểm tra "đoạn có trả lời câu hỏi không" cho ứng viên E5. Phương án: (1) cổng đối tượng, tức từ chỉ đối tượng trong câu hỏi ("gói Cơ bản") phải có trong đoạn, hoặc không được bị thay bằng đối tượng cùng loại ("gói Doanh nghiệp"); (2) dùng model sinh (Qwen + LoRA) làm bước đọc có quyền từ chối.
+- Bộ độc lập R4 **đã bị nhìn** trong thử nghiệm này (đã in các câu hỏng). Muốn chọn quy tắc cho E5 thì cần một **lô niêm phong mới** từ agent `danh-gia-doc-lap`.
+- Nếu đưa E5 vào V1 thì `accept_v1.py` và CI phải chạy được khi không có E5 (bỏ qua có báo), vì CI không tải model.
+
+**Rollback:** `git revert` commit R5.1. Xóa `.venv-rag/` và `models/` nếu không cần nữa. Không ảnh hưởng hành vi ứng dụng.
+
+---
+
 ## R5 · 2026-12-22 · Đánh giá retriever V3 trên bộ câu độc lập
 
 **Ảnh chụp:** `r5-so-sanh-v3` (trước: `r4-train-ci-doc-lap`) · **Git:** commit "R5: …" trên `main`
@@ -93,7 +139,7 @@ python3 accept_v1.py
 **Kết luận**
 - **Giữ V1 làm retriever chính cho hỏi đáp tài liệu.** V3 khi không có E5 không tốt hơn V1, và ở chế độ semantic/hybrid trên kho CRM thì kém an toàn hơn nhiều (5–11 câu trả nhầm, so với 0 của V1).
 - Bộ mã hóa `CRM` của V3 chỉ là bộ so khớp 19 khái niệm tài chính (`rag/concepts.json`). Nó hợp với mục đích ban đầu (tìm hóa đơn "trả chậm" theo "công nợ quá hạn" trong Processor V2), nhưng không thay được tìm kiếm ngữ nghĩa trên tài liệu chính sách.
-- Câu hỏi chính của R5, tức E5 có giải quyết được việc thiếu từ vựng (21/23 câu từ chối nhầm ở R4) hay không, **chưa được trả lời**.
+- Câu hỏi chính của R5, tức E5 có giải quyết được việc thiếu từ vựng (21/23 câu từ chối nhầm ở R4) hay không, **chưa được trả lời**. (Đã trả lời ở R5.1.)
 
 **Còn mở**
 - Đo V3 với E5: cần tải snapshot `multilingual-e5-small` (khoảng 470 MB) và cài `rag-requirements.txt` (kéo theo PyTorch) vào một môi trường Python 3.12 riêng. Sau đó chạy `compare_retrievers.py --e5 <thư mục>`, đo trên bộ R4 và trên một **lô độc lập mới**.

@@ -63,7 +63,19 @@ Trên tập hồi quy (đã được chỉnh theo V1 nên thiên về V1), V1 đ
 Cách đọc kết quả:
 - **Bộ mã hóa `CRM` không phải tìm kiếm ngữ nghĩa.** Nó chỉ nhận 19 khái niệm tài chính (`rag/concepts.json`), nên mọi câu có chữ "lead" đều khớp mọi dòng về lead với cosine 1. Ví dụ "Nhập nguồn lead là Zalo…" trả về dòng "lead new". Vì vậy **không dùng V3 semantic/hybrid với CRM làm retriever hỏi đáp chung**: trả nhầm là lỗi nặng nhất.
 - **V3 keyword ngang V1** trên câu độc lập (6/28 so với 5/28) nhưng từ chối kém hơn một câu: "Vì sao Sen ngừng gửi mã qua SMS" là câu có tiền đề sai mà V3 vẫn trả lời. Trên tập hồi quy, V3 keyword kém V1 rõ, vì không có bước học từ train.
-- **Giả thuyết chính chưa được kiểm:** tìm kiếm ngữ nghĩa thật (E5) có giải quyết được việc thiếu từ vựng hay không. Máy chưa có snapshot `multilingual-e5-small` và `sentence-transformers`. Khi có, chạy `compare_retrievers.py --e5 <thư mục>`.
+- **Với E5 (R5.1):** E5 xếp đúng đoạn lên đầu 14/14 câu ở cả hai bộ độc lập, trong khi V1 chỉ được 2/14 và 3/14. Nhưng V3 không khai thác được điều đó: ngưỡng 0.82 để lọt gần như mọi đoạn, nên `conflict()` báo mâu thuẫn hoặc trích sai. V3 semantic/hybrid (E5) đạt 1/14 · 0 trả nhầm (`data/`) và 9/14 · **2** trả nhầm (CRM). Cosine cũng không tách được câu cần từ chối khỏi câu có đáp án. Chi tiết và thử nghiệm ghép E5 với cổng V1 xem [lich-su-phat-trien.md](lich-su-phat-trien.md#r51--2026-12-23--đo-v3-với-e5).
+
+Dựng môi trường E5 (một lần, cần mạng):
+
+```bash
+uv venv --python 3.12 .venv-rag
+uv pip install --python .venv-rag/bin/python -r rag-requirements.txt
+.venv-rag/bin/python -c "from huggingface_hub import snapshot_download as d; d('intfloat/multilingual-e5-small', \
+  local_dir='models/multilingual-e5-small', allow_patterns=['config.json','tokenizer.json','tokenizer_config.json','special_tokens_map.json', \
+  'sentencepiece.bpe.model','model.safetensors','modules.json','sentence_bert_config.json','1_Pooling/*'])"
+rm -rf models/multilingual-e5-small/.cache
+.venv-rag/bin/python compare_retrievers.py --eval-file eval/independent_r4.json --e5 models/multilingual-e5-small [--top1]
+```
 
 ### Khoảng trống đã biết
 

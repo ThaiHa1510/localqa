@@ -12,6 +12,8 @@ Chế độ semantic/hybrid của V3 cần numpy, nên hãy chạy bằng môi t
   .venv-processor/bin/python compare_retrievers.py --data-dir demo_business/rag \\
       --train-file demo_business/rag/train.json --eval-file demo_business/rag/eval_independent_r4.json
   ... --e5 ĐƯỜNG/DẪN/multilingual-e5-small     # thêm bộ mã hóa E5 nếu có bản cục bộ
+  ... --top1                                   # chỉ đo xếp hạng: đoạn đứng đầu có đúng nguồn không
+E5 cần sentence-transformers: dùng .venv-rag (xem docs/danh-gia.md).
 """
 import argparse, json, re
 from pathlib import Path
@@ -73,6 +75,25 @@ def score(items, docs, answer, db):
     return s, fails
 
 
+def top1(items, docs, weights, encoders):
+    """Đo riêng bước xếp hạng, bỏ mọi cổng quyết định: đoạn có cosine cao nhất (trên mọi
+    đoạn, không qua bộ lọc eligible) hoặc đoạn đầu của V1 có chứa câu trích chuẩn không."""
+    from rag.encoding import unit
+    keys = list(docs)
+    asked = [it for it in items if it.get('expect', 'answer') == 'answer']
+    gold = [{k for k in keys if docs[k][0] == it['source'] and it['quote'] in docs[k][2]} for it in asked]
+    hits = {'V1 + perceptron (sau cổng)': sum(bool(h) and h[0] in g for it, g in zip(asked, gold)
+                                              for h in [rank(it['question'], docs, weights)])}
+    for name, enc in encoders:
+        if enc is None:
+            continue
+        matrix = unit(enc, [docs[k][2] for k in keys])
+        q = unit(enc, [it['question'] for it in asked], query=True)
+        hits[f'{name} cosine'] = sum(keys[int((matrix @ v).argmax())] in g for v, g in zip(q, gold))
+    for name, n in hits.items():
+        print(f'  top-1 {name:<28} {n}/{len(asked)}')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--data-dir', type=Path, default=ROOT / 'data')
@@ -80,16 +101,20 @@ def main():
     p.add_argument('--eval-file', type=Path, required=True)
     p.add_argument('--e5', help='Thư mục snapshot multilingual-e5-small cục bộ (tùy chọn).')
     p.add_argument('--modes', default='keyword,semantic,hybrid')
+    p.add_argument('--top1', action='store_true', help='Chỉ đo xếp hạng top-1, không chấm câu trả lời.')
     p.add_argument('-v', '--verbose', action='store_true')
     a = p.parse_args()
     docs = read_docs(a.data_dir.resolve())
     items = json.loads(a.eval_file.read_text(encoding='utf-8'))
-    systems = [('V1 từ khóa (chưa học)', v1({})),
-               ('V1 + perceptron', v1(fit(docs, json.loads(a.train_file.read_text(encoding='utf-8')))))]
+    weights = fit(docs, json.loads(a.train_file.read_text(encoding='utf-8')))
+    systems = [('V1 từ khóa (chưa học)', v1({})), ('V1 + perceptron', v1(weights))]
     encoders = [('CRM', None)]
     if a.e5:
         from rag.encoding import E5
         encoders.append(('E5', E5(a.e5)))
+    if a.top1:
+        print(f'{len(docs)} đoạn · {a.eval_file}')
+        return top1(items, docs, weights, encoders)
     for mode in a.modes.split(','):
         for name, enc in (encoders[:1] if mode == 'keyword' else encoders):
             systems.append((f'V3 {mode}' + ('' if mode == 'keyword' else f' ({name})'), v3(mode, enc)))
