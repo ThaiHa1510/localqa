@@ -77,6 +77,10 @@ rm -rf models/multilingual-e5-small/.cache
 .venv-rag/bin/python compare_retrievers.py --eval-file eval/independent_r4.json --e5 models/multilingual-e5-small [--top1]
 ```
 
+### E5 làm bước dự phòng (R6, thí nghiệm)
+
+[experiments/r6_e5_du_phong/](../experiments/r6_e5_du_phong/README.md) giữ nguyên V1, và chỉ khi V1 từ chối mới dùng E5 + Qwen/LoRA đọc + model gốc kiểm chứng. Trên lô niêm phong R6 (52 câu): tìm đúng **17/33** so với 4/33 của V1, nhưng thêm **1 câu trả nhầm**. Vì vậy chưa bật trong ứng dụng. Chi tiết xem [lich-su-phat-trien.md](lich-su-phat-trien.md), mục R6.
+
 ### Khoảng trống đã biết
 
 `eval/rag_eval_gaps.json` (7 câu) và `demo_business/rag/eval_gaps.json` (8 câu) chứa các câu hệ thống còn trả lời sai. Từ R3, **không câu nào trong hai tệp này là trả nhầm**: tất cả là từ chối nhầm, hoặc báo mâu thuẫn nhầm ("Hóa đơn issued nghĩa là gì"). Hai tệp này **không** chạy trong `--strict` hay `accept_v1.py`, nhưng nên đo sau mỗi thay đổi và chuyển một câu sang tập chính khi nó đã đạt:

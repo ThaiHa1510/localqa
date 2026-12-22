@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 STORE = ROOT / 'history' / 'snapshots'
 TRACKED = [
     'app.py', 'audit.py', 'processor.py', 'research.py', 'evaluate_rag.py', 'test_local.py',
-    'compare_retrievers.py',
+    'compare_retrievers.py', 'experiments/**/*.py',
     'train.json', 'eval/*.json', 'data/**/*.md', 'data/**/*.txt',
     'demo_business/rag/*.json', 'demo_business/rag/**/*.md', 'demo_business/rag/**/*.txt',
     'docs/danh-gia.md', 'data/.localqa_weights.json', 'demo_business/rag/.localqa_weights.json',

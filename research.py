@@ -157,8 +157,19 @@ def rank(q,docs,weights):
     # ...but keep any passage the keywords alone match about as well as the best one,
     # so training can never hide a source that contradicts the top answer.
     keep = [k for s,c,k,_ in hits if s >= best*RELATIVE_CUTOFF or c >= best_cov*RELATIVE_CUTOFF]
+    return related(x, keep, docs, eligible)
+
+
+def related(x, keep, docs, eligible=None):
+    """Add to keep the passages that state a number about the same thing as keep[0], so
+    the audit can see a source that contradicts the top answer. eligible maps passage key
+    to its terms, already filtered by the number gate; default: every passage."""
+    keep = list(keep)
+    if eligible is None:
+        eligible = {k: terms(s) for k, (_, _, s) in docs.items()}
     if not any(c.isdigit() for c in claim(docs[keep[0]][2])):
         return keep    # a top answer without numbers cannot be contradicted by one
+    idf = idf_table(docs)
     df = doc_freq(docs)
     # At least 3 passages, so the two sides of one conflict never count as "common".
     topical = lambda t: df.get(t,0) <= max(3, COMMON_SHARE*len(docs))

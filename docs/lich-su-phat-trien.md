@@ -65,6 +65,63 @@ python3 accept_v1.py
 
 ---
 
+## R6 · 2026-12-23 · E5 làm bước dự phòng khi V1 từ chối (thí nghiệm)
+
+**Ảnh chụp:** `r6-e5-du-phong` (trước: `r5.1-do-e5`) · **Git:** commit "R6: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** phần "Còn mở" của R5.1: thêm cho ứng viên E5 một bước kiểm tra "đoạn có trả lời câu hỏi không", rồi đo trên lô niêm phong mới.
+
+**Thay đổi**
+- Lô niêm phong mới do agent `danh-gia-doc-lap` viết **trước khi** chỉnh quy tắc: [eval/independent_r6.json](../eval/independent_r6.json) (26 câu: 16 trả lời, 8 từ chối, 2 mâu thuẫn) và [demo_business/rag/eval_independent_r6.json](../demo_business/rag/eval_independent_r6.json) (26 câu: 17 trả lời, 9 từ chối). Kiểm tra máy móc: JSON hợp lệ, mọi `quote` nằm trong đúng một dòng.
+- `research.py`: tách phần kéo đoạn liên quan cuối `rank` thành hàm `related(x, keep, docs, eligible)` để bước dự phòng dùng lại. **Hành vi `rank` không đổi**: 17 test, `accept_v1` và test Processor V2 đều qua.
+- Thêm [experiments/r6_e5_du_phong/](../experiments/r6_e5_du_phong/README.md): 4 script của quy tắc đã chốt. `history.py` theo dõi thêm `experiments/**/*.py`.
+- **Chưa** đưa vào `app.py` hay `accept_v1.py`.
+
+**Quy tắc đã chốt trên dev** (dev gồm train, hồi quy, gaps và bộ R4, vì bộ R4 đã bị nhìn ở R5.1):
+1. V1 chạy như cũ. Chỉ khi `rank` rỗng mới dùng E5.
+2. E5 lấy 3 ứng viên, đã qua cổng số và phủ định.
+3. Qwen3-4B + `localqa-v2` đọc ứng viên. Chỉ nhận khi model trích đúng đoạn E5 xếp đầu.
+4. Model gốc xác nhận CÓ.
+5. Đoạn được nhận đi qua `audit` cùng `related`.
+
+Các lựa chọn bị loại trên dev:
+- Kiểm chứng bằng chính adapter LoRA: luôn trả KHÔNG.
+- Nhận đoạn model chọn ở hạng 2–3: 3/5 trường hợp là nhầm.
+
+**Kết quả** (tìm đúng / trả nhầm / từ chối đúng / mâu thuẫn)
+
+| Tập | V1 | R6 |
+|---|---|---|
+| Dev `data/`: train · hồi quy | 47/47 · 32/32 · 0 · 22/22 · 5/5 | 47/47 · 32/32 · **1** · 21/22 · 5/5 |
+| Dev `data/`: gaps · R4 | 0/6 · 2/14 · 0 · 7/7 | 6/6 · 10/14 · 0 · 7/7 |
+| Dev CRM: train · hồi quy | 37/37 · 32/32 · 0 · 14/14 | 37/37 · 32/32 · 0 · 14/14 |
+| Dev CRM: gaps · R4 | 0/8 · 3/14 · 0 · 8/8 | 3/8 · 8/14 · **1** · 7/8 |
+| **Niêm phong `data/` R6** | 3/16 · **1** · 7/8 · 0/2 | **11/16** · 1 · 7/8 · 0/2 |
+| **Niêm phong CRM R6** | 1/17 · 0 · 9/9 | **6/17** · **1** · 8/9 |
+
+**Kết luận**
+- Trên lô niêm phong, R6 tìm đúng **17/33** câu có đáp án so với 4/33 của V1, nhưng thêm **1 câu trả nhầm** trên 52 câu. Trên dev, R6 thêm 22 câu đúng và 2 câu nhầm.
+- Mọi câu nhầm mới cùng một kiểu: dòng **đúng chủ đề** nhưng không trả lời điều được hỏi. Ví dụ: "Sổ tay 1.4 còn hiệu lực không" nhận về dòng nói sổ tay 1.4 quy định 50 MB; "Trưởng vùng sales có được xem tên khách hàng…" nhận về dòng "chỉ dùng khi người yêu cầu có quyền". Cả model đọc lẫn bước kiểm chứng đều không chặn được.
+- Câu từ chối nhầm còn lại chủ yếu vì model đọc hoặc bước kiểm chứng quá thận trọng ("encrypt", "float hay int", "invoice overdue"), không phải vì E5 tìm sai.
+- Bước dự phòng không báo được mâu thuẫn: 0/2 trên niêm phong. `related` cần câu hỏi chung ít nhất 2 từ với đoạn, mà câu diễn đạt khác thì không có.
+- Theo thứ tự ưu tiên trong [danh-gia.md](danh-gia.md) ("không tăng trả nhầm" đứng trước "tìm đúng"), R6 **chưa đủ điều kiện bật mặc định**. Đưa vào ứng dụng hay không, ở dạng tùy chọn có cảnh báo, là quyết định của người dùng.
+
+**Phát hiện thêm**
+- **Lỗi V1 có từ trước:** câu niêm phong "Lớp phủ pyrochlore của NASA đo được độ dẫn nhiệt bao nhiêu W/m·K" được V1 trả bằng dòng PS/HYSZ (`ceramic_research.md:5`). Đó là câu tiền đề sai mà V1 trả nhầm. Câu này lộ ra trên lô niêm phong, nên nếu sửa thì nó không còn sạch.
+- **Niêm phong bị hở một phần:** báo cáo của agent cho lô `data/` có kể 5 dòng "gần đúng" của nhóm tiền đề sai (gói Cơ bản / SLA, PDF; yêu cầu thường; giới hạn API theo gói; pyrochlore). Quy tắc R6 đã chốt trên dev trước khi đọc báo cáo này, và không đổi sau đó. Từ R7, nên yêu cầu agent **không** kể nội dung câu trong báo cáo cuối.
+
+**Còn mở**
+- Nếu muốn dùng R6:
+  - thêm `--semantic` vào `app.py`, bật bằng tay, và ghi rõ dưới câu trích "tìm theo ngữ nghĩa, không khớp từ khóa, cần người kiểm tra";
+  - gộp mlx-lm vào `.venv-rag` để chạy trong một môi trường;
+  - để `accept_v1`/CI bỏ qua có báo khi không có model.
+- Chặn kiểu nhầm "đúng chủ đề, không trả lời điều được hỏi": thử cổng đối tượng ("gói X", "vai trò X", "phiên bản X" phải khớp), hoặc buộc model đọc trích **cụm** trả lời rồi kiểm tra cụm đó có trong dòng.
+- Đưa hai bộ R6 vào `accept_v1.py` với `--fail-on-dangerous` sau khi sửa lỗi V1 pyrochlore. Hiện bộ `data/` sẽ làm `accept_v1` hỏng.
+
+**Rollback:** `python3 history.py restore r5.1-do-e5`, hoặc `git revert` commit R6. Ứng dụng không đổi hành vi.
+
+---
+
 ## R5.1 · 2026-12-23 · Đo V3 với E5
 
 **Ảnh chụp:** `r5.1-do-e5` (trước: `r5-so-sanh-v3`) · **Git:** commit "R5.1: …" trên `main`

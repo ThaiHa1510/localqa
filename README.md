@@ -49,6 +49,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 | [audit.py](audit.py) | Kiểm tra mã trích dẫn, phát hiện mâu thuẫn số liệu, cảnh báo nguồn chỉ nêu khả năng |
 | [evaluate_rag.py](evaluate_rag.py) | Đánh giá trên tập câu hỏi giữ riêng `eval/rag_eval.json` |
 | [compare_retrievers.py](compare_retrievers.py) | So sánh retriever V1 và V3 (`rag/`) trên cùng câu hỏi, cùng cách chấm |
+| [experiments/](experiments/r6_e5_du_phong/README.md) | Thí nghiệm chưa vào ứng dụng (R6: E5 làm bước dự phòng khi V1 từ chối) |
 | [web_research.py](web_research.py) | Thu thập bằng chứng web công khai (tôn trọng robots.txt) để con người duyệt |
 | [data/](data/) | Kho tài liệu mặc định |
 | [train.json](train.json) | Mẫu hỏi đáp đã duyệt dùng để huấn luyện retriever |
