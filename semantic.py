@@ -1,7 +1,8 @@
 """Bước dự phòng ngữ nghĩa, chỉ chạy khi research.rank không tìm được đoạn nào (R6/R7).
 
 Quy tắc (chốt ở R6, đo trên lô niêm phong, xem docs/lich-su-phat-trien.md):
-  0. (R8) Nếu rank từ chối vì cổng lạc đối tượng thì không chạy bước này.
+  0. (R8) Nếu rank từ chối vì cổng lạc đối tượng hoặc lệch phạm vi thì không chạy bước này.
+     (R9) Đoạn E5 xếp đầu lệch phạm vi (research.scope_conflict) thì từ chối, không gọi model.
   1. E5 lấy K đoạn cosine cao nhất trong các đoạn qua cổng số/phủ định của V1.
   2. Model đọc (Qwen3 + adapter localqa-v2, prompt lora/prompt.py) phải trích đúng đoạn [1],
      tức đoạn E5 xếp đầu. Từ chối, báo mâu thuẫn, hay chọn đoạn khác đều là từ chối.
@@ -19,7 +20,7 @@ import sys
 from pathlib import Path
 
 from audit import audit
-from research import NEGATION, RECURRING, asks_period_value, features, object_refused, related, terms
+from research import NEGATION, RECURRING, asks_period_value, features, object_refused, related, scope_conflict, terms
 
 ROOT = Path(__file__).resolve().parent
 REFUSAL = 'Chưa đủ bằng chứng.'
@@ -69,13 +70,13 @@ class Fallback:
             return [], eligible
         return top, eligible
 
-    def answer(self, q, docs, weights=None):
+    def answer(self, q, docs, weights=None, scopes=None):
         """weights: trọng số V1. Khi có, câu mà rank từ chối vì lạc đối tượng (R8) không được
         trả lời ở đây: lần từ chối đó có lý do cụ thể, không phải do thiếu từ vựng."""
-        if weights is not None and object_refused(q, docs, weights):
+        if weights is not None and object_refused(q, docs, weights, scopes):
             return REFUSAL
         top, eligible = self.candidates(q, docs)
-        if not top:
+        if not top or scope_conflict(q, docs[top[0]][2], scopes):   # R9: lệch kỳ/đối tượng
             return REFUSAL
         sources = [(f'{docs[k][0]}:{docs[k][1]}', docs[k][2]) for k in top]
         if self.reader(q, sources) != 1 or not self.verifier(q, docs[top[0]][2]):

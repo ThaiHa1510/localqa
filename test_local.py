@@ -65,6 +65,21 @@ class Tests(unittest.TestCase):
         # Training can tie the name to the passage: then it is no longer "another object".
         w=fit(d,[dict(question='Lớp phủ pyrochlore dẫn nhiệt bao nhiêu',source='c.md',quote='0,893')])
         self.assertEqual(rank('Lớp phủ pyrochlore dẫn nhiệt bao nhiêu W/m·K',d,w)[0],'h')
+    def test_scope_conflict_period_and_object(self):
+        from research import scope_conflict,PERIODS
+        crm=[PERIODS,['lead','khách hàng','hóa đơn']]
+        line='Tỷ lệ thắng cohort tính trên lead tạo trong kỳ. Mặc định chốt cuối tháng.'
+        self.assertTrue(scope_conflict('Tỷ lệ thắng cohort theo quý chốt ngày nào',line,crm))
+        self.assertIsNone(scope_conflict('Tỷ lệ thắng cohort chốt ngày nào',line,crm))
+        self.assertIsNone(scope_conflict('Cohort tháng 11 chốt ngày nào',line,crm))
+        imp='Import CSV lead chạy trong một transaction'
+        self.assertTrue(scope_conflict('Import CSV khách hàng có chạy trong transaction không',imp,crm))
+        # The question names both objects: it is about how one relates to the other.
+        self.assertIsNone(scope_conflict('Refund cho khách hàng có làm giảm giá trị hóa đơn không',
+                                         'Khoản hoàn tiền không tự làm giảm giá trị hóa đơn',crm))
+        d={'c':('m.md',1,line),'x':('x.md',1,'Sen lưu bản sao lưu 30 ngày'),'y':('y.md',1,'Sen hỗ trợ nhập tệp CSV')}
+        self.assertTrue(rank('Tỷ lệ thắng cohort chốt cuối kỳ nào',d,{}))
+        self.assertFalse(rank('Tỷ lệ thắng cohort theo quý chốt cuối kỳ nào',d,{}))
     def test_paraphrase_cannot_hide_conflict(self):
         d={'a':('h.md',1,'Sổ tay 1.4 giới hạn dung lượng tệp tải lên tối đa 50 MB mỗi tệp'),
            'b':('c.md',1,'Bản 2.0 tăng giới hạn dung lượng tệp tải lên lên 100 MB mỗi tệp'),
@@ -193,7 +208,7 @@ class SemanticFallback(unittest.TestCase):
         from evaluate_rag import run
         class Only:
             calls=[]
-            def answer(self,q,docs,weights=None):
+            def answer(self,q,docs,weights=None,scopes=None):
                 self.calls.append(q)
                 return 'Chưa đủ bằng chứng.'
         f=Only()

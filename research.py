@@ -107,6 +107,9 @@ COMMON_SHARE = 0.3
 LEARNED_MATCH = 0.85
 # Coverage from which the winner counts as matching the whole question on its own words.
 FULL_COVERAGE = 0.9
+# Built-in scope group: a question about one period is not answered by a line about
+# another ("ngày" is left out: "ngày nào" asks for a date and appears everywhere).
+PERIODS = ['tuần', 'tháng', 'quý', 'năm']
 NAME_WORD = re.compile(r'[^\W\d_][\w/-]*')
 SENTENCE_START = '.!?:“"('
 # External sources carry their citation at the start of the line (docs/du-lieu.md):
@@ -141,13 +144,42 @@ def off_object(q, key, docs, weights):
     return sorted(t for t in features(q) if t not in words and t in known
                   and learned.get(t, 0) <= 0 and df.get(t, 0) <= rare)
 
-def object_refused(q, docs, weights):
-    """True when rank refuses only because of the off-object gate. A fallback (semantic.py)
-    must not answer such a question: the refusal has a positive reason."""
-    hits = rank(q, docs, weights, object_gate=False)
-    return bool(hits) and bool(off_object(q, hits[0], docs, weights))
+def _norm(text):
+    return ' '.join(unicodedata.normalize('NFC', text).casefold().split())
 
-def rank(q,docs,weights,object_gate=True):
+def _mentions(text, phrase):
+    return re.search(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', text) is not None
+
+def load_scopes(folder):
+    """PERIODS plus the reviewed groups in <folder>/scopes.json, if the corpus has one."""
+    import json
+    from pathlib import Path
+    path = Path(folder) / 'scopes.json'
+    extra = json.loads(path.read_text(encoding='utf-8'))['groups'] if path.is_file() else []
+    return [PERIODS] + [[_norm(p) for p in g] for g in extra]
+
+def scope_conflict(q, text, scopes=None):
+    """A group the question and the passage both use, with different values: the question
+    names A, the passage names B, the passage never mentions A and the question never
+    mentions B (one condition: the two sets do not meet). "Tỷ lệ thắng cohort theo quý…" must not be answered by "…chốt cuối tháng",
+    nor "Import CSV khách hàng…" by "Import CSV lead…". A question naming both ("refund
+    cho khách … hóa đơn") is not a conflict."""
+    qn, tn = _norm(q), _norm(text)
+    for group in (scopes if scopes is not None else [PERIODS]):
+        asked = {p for p in group if _mentions(qn, p)}
+        stated = {p for p in group if _mentions(tn, p)}
+        if asked and stated and not asked & stated:
+            return sorted(asked) + ['≠'] + sorted(stated)
+    return None
+
+def object_refused(q, docs, weights, scopes=None):
+    """True when rank refuses only because of the off-object or scope gate. A fallback
+    (semantic.py) must not answer such a question: the refusal has a positive reason."""
+    hits = rank(q, docs, weights, object_gate=False)
+    return bool(hits) and bool(off_object(q, hits[0], docs, weights)
+                               or scope_conflict(q, docs[hits[0]][2], scopes))
+
+def rank(q,docs,weights,object_gate=True,scopes=None):
     x = features(q)
     if not x:
         return []
@@ -188,7 +220,8 @@ def rank(q,docs,weights,object_gate=True):
     # ...but keep any passage the keywords alone match about as well as the best one,
     # so training can never hide a source that contradicts the top answer.
     keep = [k for s,c,k,_ in hits if s >= best*RELATIVE_CUTOFF or c >= best_cov*RELATIVE_CUTOFF]
-    if object_gate and off_object(q, keep[0], docs, weights):
+    if object_gate and (off_object(q, keep[0], docs, weights)
+                        or scope_conflict(q, docs[keep[0]][2], scopes)):
         return []
     return related(x, keep, docs, eligible)
 

@@ -1,0 +1,9 @@
+{
+  "_ghi_chu": "Nhóm phạm vi loại trừ nhau cho research.scope_conflict (R9). Câu hỏi nêu A, đoạn nêu B cùng nhóm mà không có A, câu hỏi không có B: từ chối. Do người duyệt; thêm nhóm khi kho có đối tượng mới. Nhóm kỳ (tuần/tháng/quý/năm) đã dựng sẵn trong research.PERIODS.",
+  "groups": [
+    ["lead", "khách hàng", "hóa đơn"],
+    ["báo cáo quản trị", "đối tác", "bên ngoài", "công khai"],
+    ["new", "qualified", "won", "lost"],
+    ["issued", "void"]
+  ]
+}

@@ -22,7 +22,7 @@ from pathlib import Path
 from app import select
 from audit import audit
 from processor import ROOT, read_docs
-from research import fit, rank
+from research import fit, load_scopes, rank
 
 def outcome(text):
     if text.startswith('Chưa đủ bằng chứng'):
@@ -42,15 +42,15 @@ def first_citation(text):
     ref, _, body = head[1:].partition('] ')
     return ref.rsplit(':', 1)[0], body
 
-def run(items, docs, weights, model=None, fallback=None):
+def run(items, docs, weights, model=None, fallback=None, scopes=None):
     stats = dict(total=0, correct=0, wrong_answer=0, false_refuse=0,
                  refuse_ok=0, refuse_fail=0, conflict_ok=0, conflict_fail=0)
     failures = []
     for item in items:
         stats['total'] += 1
-        hits = rank(item['question'], docs, weights)
+        hits = rank(item['question'], docs, weights, scopes=scopes)
         if not hits and fallback:
-            text = fallback.answer(item['question'], docs, weights)
+            text = fallback.answer(item['question'], docs, weights, scopes)
         else:
             text = audit(select(item['question'], hits, docs, model), hits, docs, docs)
         got = outcome(text)
@@ -112,17 +112,18 @@ def main():
     if leaked:
         raise SystemExit(f'Câu đánh giá trùng với câu huấn luyện: {sorted(leaked)}')
     print(f'{len(docs)} đoạn, {len(train)} mẫu huấn luyện, {len(items)} câu đánh giá\n')
-    report('Trước huấn luyện (chỉ từ khóa)', *run(items, docs, {}, args.model))
+    scopes = load_scopes(args.data_dir.resolve())
+    report('Trước huấn luyện (chỉ từ khóa)', *run(items, docs, {}, args.model, None, scopes))
     weights = fit(docs, train)
     fallback = None
     if args.semantic:
         import semantic
         fallback = semantic.load(args.semantic)
-    stats, failures = run(items, docs, weights, args.model, fallback)
+    stats, failures = run(items, docs, weights, args.model, fallback, scopes)
     report('Sau huấn luyện (perceptron' + (' + dự phòng ngữ nghĩa)' if fallback else ')'), stats, failures)
     bad = bool(failures)
     if args.train_recall:
-        train_stats, train_failures = run(train, docs, weights, args.model, fallback)
+        train_stats, train_failures = run(train, docs, weights, args.model, fallback, scopes)
         report('Câu huấn luyện (đã dạy, phải trả đúng)', train_stats, train_failures)
         bad = bad or bool(train_failures)
     if args.fail_on_dangerous:

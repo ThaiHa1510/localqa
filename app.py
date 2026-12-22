@@ -1,7 +1,7 @@
 import argparse,json,urllib.request
 from pathlib import Path
 from processor import ROOT, read_docs
-from research import rank,fit
+from research import rank,fit,load_scopes
 from audit import audit
 
 def select(q,hits,docs,model):
@@ -46,6 +46,7 @@ def main():
     if weights and set(weights)!=set(docs):
         print('Nguồn thay đổi, bỏ qua trọng số cũ. Hãy chạy lại --train.')
         weights = {}
+    scopes = load_scopes(folder)
     fallback = None
     if args.semantic:
         import semantic
@@ -54,10 +55,10 @@ def main():
         q = args.question or input('Hỏi (Enter để thoát) > ').strip()
         if not q:
             break
-        hits = rank(q,docs,weights)
+        hits = rank(q,docs,weights,scopes=scopes)
         current = read_docs(folder)
         if not hits and fallback and current == docs:
-            print(fallback.answer(q,docs,weights))
+            print(fallback.answer(q,docs,weights,scopes))
         else:
             ids = select(q,hits,docs,args.model)
             print(audit(ids,hits,docs,current))

@@ -65,6 +65,53 @@ python3 accept_v1.py
 
 ---
 
+## R9 · 2026-12-23 · Cổng "lệch phạm vi" (kỳ và đối tượng của miền)
+
+**Ảnh chụp:** `r9-lech-pham-vi` (trước: `r8-lac-doi-tuong`) · **Git:** commit "R9: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** người dùng yêu cầu "làm tiếp vòng R9". Vòng này xử lý hai mục nguy hiểm trong phần "Còn mở" của R8:
+- kỳ khác nhau ("cohort theo quý" bị trả bằng dòng nói "tháng"),
+- đối tượng viết thường khác nhau ("import CSV khách hàng" bị trả bằng dòng nói "lead"; báo cáo cho "đối tác" bị trả bằng dòng nói báo cáo "quản trị").
+
+**Thay đổi**
+- Lô niêm phong mới, viết **trước** khi sửa code; báo cáo agent chỉ có số đếm:
+  - [eval/independent_r9.json](../eval/independent_r9.json): 27 câu (15 trả lời, 8 từ chối, 4 mâu thuẫn).
+  - [demo_business/rag/eval_independent_r9.json](../demo_business/rag/eval_independent_r9.json): 26 câu (16 trả lời, 10 từ chối).
+  - Đã kiểm máy móc: mọi `quote` nằm trong đúng một dòng.
+- `research.py`: thêm `PERIODS`, `load_scopes`, `scope_conflict`. `rank(…, scopes=None)` áp cổng lên đoạn đứng đầu (mặc định chỉ dùng `PERIODS`), và `object_refused(…, scopes)` cũng tính cổng này.
+- Thêm [demo_business/rag/scopes.json](../demo_business/rag/scopes.json): 4 nhóm đối tượng cho kho CRM. Nhóm được soạn theo kiến thức miền, không theo từng câu hỏi, và **cần người dùng duyệt**.
+- `app.py` và `evaluate_rag.py` nạp `scopes.json` của kho. `semantic.Fallback.answer(…, scopes)` từ chối khi đoạn E5 xếp đầu lệch phạm vi, mà không gọi model.
+- `test_local.py`: thêm `test_scope_conflict_period_and_object` (25 test).
+- `accept_v1.py`: thêm `eval_independent_r8` và `eval_independent_r9` của kho CRM.
+- README có thêm bước 5 về `scopes.json`. Mô tả chi tiết ở kien-truc.md.
+
+**Kết quả trên dev** (train, hồi quy, gaps, R4, R6, R8)
+- V1 không thoái lui:
+  - Hồi quy: 32/32 · 22/22 · 5/5 và 32/32 · 14/14. Train recall: 47/47, 37/37.
+  - R8 CRM: từ chối đúng 10/11 → **11/11**.
+- `--semantic` trên R8 CRM: từ chối đúng 8/11 → **11/11**, tìm đúng giữ nguyên 7/15.
+
+**Kết quả trên lô niêm phong R9** (chạy một lần; R8 chạy trong git worktree tại `683a5bc`)
+
+| | R8 | R9 |
+|---|---|---|
+| CRM V1 | 2/16 · từ chối đúng 9/10 | 2/16 · **10/10** |
+| CRM `--semantic` | 8/16 · 7/10 | 8/16 · **10/10** |
+| `data/` V1 | 4/15 · 6/8 · mâu thuẫn 0/4 | 4/15 · **7/8** · 0/4 |
+| `data/` `--semantic` | 11/15 · 5/8 · 0/4 | 11/15 · **6/8** · 0/4 |
+
+Không có câu trả nhầm dòng nào, và số câu tìm đúng không giảm. Cổng mới chặn thêm 5 câu trả lời khi phải từ chối.
+
+**Còn mở** (các câu dưới đây đã bị nhìn sau khi chạy lô)
+- "Gói Sen Cơ bản cho phép tối đa bao nhiêu **không gian làm việc**": dòng nguồn có đủ mọi từ, nhưng con số trong đó đếm **người dùng**. V1 trả lời câu này, nên bộ R9 `data/` chưa vào `accept_v1`. Hướng sửa: so "đơn vị đếm" ngay sau số trong dòng ("5 người dùng") với thứ câu hỏi đếm ("bao nhiêu không gian").
+- `--semantic`: "…bao nhiêu yêu cầu mỗi **giờ** cho mỗi **người dùng**" được trả bằng dòng "600 yêu cầu mỗi phút cho mỗi khóa API". Hướng sửa: thêm giờ/phút/giây vào nhóm kỳ, và thêm `data/scopes.json` (người dùng / khóa API / không gian làm việc…).
+- `--semantic` trả lời một phía cho câu cần báo mâu thuẫn ("Up file lên Sen được nặng tối đa bao nhiêu?"). Mâu thuẫn trên câu diễn đạt khác vẫn 0/4.
+- Người dùng chưa duyệt `scopes.json`.
+
+**Rollback:** `python3 history.py restore r8-lac-doi-tuong`, hoặc `git revert` commit R9. Xóa `demo_business/rag/scopes.json` thì chỉ tắt các nhóm đối tượng, nhóm kỳ vẫn chạy.
+
+---
+
 ## R8 · 2026-12-23 · Cổng "lạc đối tượng" cho V1
 
 **Ảnh chụp:** `r8-lac-doi-tuong` (trước: `r7-semantic`) · **Git:** commit "R8: …" trên `main`

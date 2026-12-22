@@ -74,6 +74,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 2. Chép tài liệu `.md`/`.txt` UTF-8 vào kho. Thư mục con cũng được đọc. **Mỗi dòng là một thông tin đầy đủ** (chủ thể, đơn vị, thời điểm), tối đa 1.500 ký tự. Xem [docs/du-lieu.md](docs/du-lieu.md).
 3. Viết `train.json` gồm các câu hỏi đã duyệt, trỏ tới dòng trả lời đúng. Giữ riêng một nhóm câu khác trong `eval/` để đánh giá.
 4. Chạy `python3 app.py --train`, sau đó `python3 evaluate_rag.py`.
+5. Tùy chọn: thêm `scopes.json` vào thư mục kho, liệt kê các nhóm đối tượng loại trừ nhau của miền, ví dụ `[["lead", "khách hàng", "hóa đơn"]]`. Khi câu hỏi nêu một đối tượng mà dòng nguồn nói về đối tượng khác cùng nhóm, hệ thống sẽ từ chối. Nhóm kỳ (tuần/tháng/quý/năm) đã có sẵn. Mẫu: [demo_business/rag/scopes.json](demo_business/rag/scopes.json).
 
 Mỗi lần sửa tài liệu phải chạy lại `--train`. Trọng số gắn với nội dung từng dòng, nên khi nguồn thay đổi, ứng dụng sẽ bỏ qua trọng số cũ và báo cho bạn.
 

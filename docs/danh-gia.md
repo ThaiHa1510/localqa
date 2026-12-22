@@ -50,9 +50,14 @@ Các lô sau (V1 từ R8, không `--semantic`; tìm đúng / từ chối đúng 
 | Lô | `data/` | `demo_business/rag/` | Trong `accept_v1` |
 |---|---|---|---|
 | R6 (52 câu, đã mở) | 3/16 · 8/8 · 0/2 | 1/17 · 9/9 | cả hai |
-| R8 (52 câu, mở ở R8) | 5/15 · 8/8 · 0/3 | 1/15 · **10/11** | chỉ `data/` |
+| R8 (52 câu, mở ở R8) | 5/15 · 8/8 · 0/3 | 1/15 · 11/11 | cả hai |
+| R9 (53 câu, mở ở R9) | 4/15 · **7/8** · 0/4 | 2/16 · 10/10 | chỉ CRM |
 
-Bộ R8 CRM còn 1 câu V1 trả lời khi phải từ chối ("… cohort theo quý …"), nên chưa vào `accept_v1`. Với `--semantic`, tìm đúng tăng lên 10/15 và 7/15. Xem lich-su-phat-trien.md, mục R8.
+Số liệu trên là của V1 sau R9. Với `--semantic`:
+- R8: tìm đúng 10/15 và 7/15.
+- R9: tìm đúng 11/15 và 8/16; từ chối đúng 6/8 và 10/10.
+
+Bộ R9 `data/` còn câu nguy hiểm, nên chưa vào `accept_v1`. Xem lich-su-phat-trien.md, mục R9.
 
 ### So sánh retriever V1 và V3 (R5)
 

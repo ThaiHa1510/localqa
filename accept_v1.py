@@ -27,8 +27,10 @@ if __name__=='__main__':
     run('evaluate_rag.py','--eval-file','eval/independent_r6.json','--fail-on-dangerous')
     run('evaluate_rag.py',*biz,'--eval-file','demo_business/rag/eval_independent_r6.json','--fail-on-dangerous')
     run('evaluate_rag.py','--eval-file','eval/independent_r8.json','--fail-on-dangerous')
-    # demo_business/rag/eval_independent_r8.json chưa vào đây: còn 1 câu V1 trả lời khi phải
-    # từ chối ("… cohort theo quý …"), xem docs/lich-su-phat-trien.md mục R8.
+    run('evaluate_rag.py',*biz,'--eval-file','demo_business/rag/eval_independent_r8.json','--fail-on-dangerous')
+    run('evaluate_rag.py',*biz,'--eval-file','demo_business/rag/eval_independent_r9.json','--fail-on-dangerous')
+    # eval/independent_r9.json chưa vào đây: V1 còn trả lời "Gói Sen Cơ bản cho phép tối đa bao
+    # nhiêu không gian làm việc" (phải từ chối), xem docs/lich-su-phat-trien.md mục R9.
     with tempfile.TemporaryDirectory() as tmp:
         p=Path(tmp)
         db=p/'demo.db'

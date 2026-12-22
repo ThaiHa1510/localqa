@@ -65,6 +65,12 @@ Ba quy tắc bổ sung (từ R1 và R2):
   - Từ mượn như "backup" hay "ticket" **không** bị chặn, vì kho không có chúng. Đó là thiếu từ vựng, không phải lạc đối tượng.
   - `object_refused` báo khi `rank` từ chối chỉ vì cổng này. Khi đó `semantic.Fallback` cũng không trả lời.
   - Kiểm thử: `test_known_name_missing_from_passage_refuses`, `test_fallback_respects_object_refusal`.
+- **Lệch phạm vi (R9).** `scope_conflict(q, text, scopes)` xét từng nhóm giá trị loại trừ nhau. Nếu câu hỏi nêu A, đoạn đứng đầu nêu B cùng nhóm, và hai tập không giao nhau (đoạn không có A, câu hỏi không có B), thì `rank` trả rỗng.
+  - Nhóm dựng sẵn `PERIODS`: tuần, tháng, quý, năm. "Ngày" không thuộc nhóm vì "ngày nào" là hỏi ngày. Ví dụ: "cohort theo quý…" không được trả bằng dòng "mặc định chốt cuối tháng".
+  - Nhóm của từng kho nằm ở `<kho>/scopes.json` (`load_scopes`), do người duyệt. Kho CRM có các nhóm: lead / khách hàng / hóa đơn; báo cáo quản trị / đối tác / bên ngoài / công khai; trạng thái lead; trạng thái hóa đơn.
+  - Câu hỏi nêu cả A và B ("refund cho khách hàng … giá trị hóa đơn") không bị coi là lệch, vì nó hỏi quan hệ giữa hai đối tượng.
+  - `object_refused` tính cả cổng này. `semantic.Fallback` cũng áp cổng lên đoạn E5 xếp đầu, trước khi gọi model.
+  - Kiểm thử: `test_scope_conflict_period_and_object`.
 - **Kéo đoạn liên quan vào audit.** Khi phần nội dung của đoạn đứng đầu có số, một đoạn khác được nối vào cuối danh sách, dù không qua cổng xếp hạng, nếu thỏa đủ bốn điều kiện:
   1. qua cổng số và phủ định,
   2. phần nội dung có số,
@@ -121,6 +127,7 @@ Audit so trên *mọi* ứng viên chứ không chỉ đoạn model chọn. Lý 
 | `RELATED_OVERLAP` | research.py | 0,4 | Ít đoạn bị kéo vào audit, dễ bỏ sót mâu thuẫn hơn. Giảm thì báo mâu thuẫn nhầm nhiều hơn. Mới có một cặp mâu thuẫn thật để hiệu chỉnh |
 | `COMMON_SHARE` | research.py | 0,3 (tối thiểu 3 đoạn) | Nhiều từ được tính là "chủ đề" hơn, nên tiền tố chung dễ làm các đoạn trông liên quan |
 | `names`, `SENTENCE_START` | research.py | | Coi thêm từ là tên thì chặn thêm câu lạc đối tượng, nhưng dễ chặn nhầm câu dùng từ đó theo nghĩa khác ("cơ" trong "động cơ" và gói "Cơ bản") |
+| `PERIODS`, `<kho>/scopes.json` | research.py, thư mục kho | | Thêm nhóm hoặc giá trị thì chặn thêm câu lệch phạm vi. Nhóm đặt sai (hai giá trị không thật sự loại trừ nhau) sẽ gây từ chối nhầm |
 | `FULL_COVERAGE` | research.py | 0,9 | Quy tắc "train và từ khóa bất đồng" áp dụng cho nhiều câu hơn, từ chối nhiều hơn |
 | `PERIOD`, `VALUE`, `NOT_NEGATION` | research.py | | Mở rộng `PERIOD` thì thêm loại số được coi là tham số. Mở rộng `VALUE` thì từ chối nhiều câu hỏi giá trị theo kỳ hơn |
 | `INSTRUCTION` | audit.py | | Thêm mẫu thì chặn được nhiều dạng chỉ thị cài cắm hơn, nhưng có thể chặn nhầm câu chính sách hợp lệ |
