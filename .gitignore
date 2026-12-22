@@ -1,0 +1,25 @@
+# Môi trường
+.venv/
+.venv-processor/
+.venv-rag/
+models/
+*.rag-token
+*.rag-key
+*.sqlite3-*
+__pycache__/
+*.pyc
+
+# Trọng số và kết quả học được (sinh lại bằng --train / lora/run_pipeline.sh)
+.localqa_weights.json
+weights.json
+adapters/
+runs/
+
+# Ảnh chụp history.py: chứa bản sao dữ liệu nguồn và trọng số
+history/snapshots/
+
+# Bằng chứng web chưa duyệt
+evidence/
+
+# Cơ sở dữ liệu sinh lại bằng setup_database.py
+*.sqlite3

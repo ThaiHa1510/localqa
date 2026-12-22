@@ -1,0 +1,22 @@
+[
+ {
+  "question": "An Phú dùng phiên bản định nghĩa chỉ số nào",
+  "source": "metric_definitions.md",
+  "quote": "crm-v1.0 áp dụng"
+ },
+ {
+  "question": "Hóa đơn issued nghĩa là gì",
+  "source": "glossary.md",
+  "quote": "trạng thái issued là hóa đơn đã phát hành"
+ },
+ {
+  "question": "Số dư có của khách được tính thế nào",
+  "source": "metric_definitions.md",
+  "quote": "Số dư có của khách"
+ },
+ {
+  "question": "Ngoài truy vấn SQLite thì số liệu khác có chính thức không",
+  "source": "report_policy.md",
+  "quote": "Chỉ báo cáo được tạo từ truy vấn SQLite"
+ }
+]

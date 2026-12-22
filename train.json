@@ -1,0 +1,237 @@
+[
+ {
+  "question": "Sen giữ backup bao lâu",
+  "source": "demo.md",
+  "quote": "Dự án Sen lưu bản sao lưu trong 30 ngày."
+ },
+ {
+  "question": "Bản sao lưu của Sen được giữ mấy ngày",
+  "source": "demo.md",
+  "quote": "Dự án Sen lưu bản sao lưu trong 30 ngày."
+ },
+ {
+  "question": "Sen nhập được định dạng tệp nào",
+  "source": "demo.md",
+  "quote": "Dự án Sen hỗ trợ nhập tệp CSV và JSON."
+ },
+ {
+  "question": "Gói Cơ bản của Sen có bao nhiêu người dùng",
+  "source": "sen_handbook.md",
+  "quote": "Gói Sen Cơ bản cho phép tối đa 5 người dùng"
+ },
+ {
+  "question": "Sen Cơ bản giới hạn số thành viên thế nào",
+  "source": "sen_handbook.md",
+  "quote": "Gói Sen Cơ bản cho phép tối đa 5 người dùng"
+ },
+ {
+  "question": "Gói Doanh nghiệp của Sen có SSO không",
+  "source": "sen_handbook.md",
+  "quote": "hỗ trợ đăng nhập một lần SSO qua SAML"
+ },
+ {
+  "question": "Sen Doanh nghiệp giới hạn người dùng không",
+  "source": "sen_handbook.md",
+  "quote": "Gói Sen Doanh nghiệp không giới hạn số người dùng"
+ },
+ {
+  "question": "Sen mã hóa dữ liệu bằng gì",
+  "source": "sen_handbook.md",
+  "quote": "Sen mã hóa dữ liệu lưu trữ bằng AES-256"
+ },
+ {
+  "question": "Sen dùng phiên bản TLS nào",
+  "source": "sen_handbook.md",
+  "quote": "mã hóa đường truyền bằng TLS 1.2 trở lên"
+ },
+ {
+  "question": "Nhật ký truy cập Sen giữ bao lâu",
+  "source": "sen_handbook.md",
+  "quote": "Nhật ký truy cập của Sen được giữ 90 ngày"
+ },
+ {
+  "question": "Log truy cập của Sen lưu mấy ngày",
+  "source": "sen_handbook.md",
+  "quote": "Nhật ký truy cập của Sen được giữ 90 ngày"
+ },
+ {
+  "question": "Hỗ trợ Sen phản hồi sự cố khẩn cấp trong bao lâu",
+  "source": "sen_handbook.md",
+  "quote": "Đội hỗ trợ Sen phản hồi yêu cầu khẩn cấp trong vòng 4 giờ làm việc."
+ },
+ {
+  "question": "SLA uptime của Sen là bao nhiêu",
+  "source": "sen_handbook.md",
+  "quote": "Sen cam kết thời gian hoạt động 99,9% mỗi tháng"
+ },
+ {
+  "question": "Thời gian hoạt động cam kết của Sen",
+  "source": "sen_handbook.md",
+  "quote": "Sen cam kết thời gian hoạt động 99,9% mỗi tháng"
+ },
+ {
+  "question": "Sổ tay 1.4 giới hạn tệp tải lên của Sen là bao nhiêu",
+  "source": "sen_handbook.md",
+  "quote": "giới hạn dung lượng tệp tải lên tối đa 50 MB"
+ },
+ {
+  "question": "Hủy hợp đồng Sen thì có bao lâu để xuất dữ liệu",
+  "source": "sen_handbook.md",
+  "quote": "khách hàng Sen có 14 ngày để xuất toàn bộ dữ liệu"
+ },
+ {
+  "question": "Sen có gửi mã xác thực qua SMS không",
+  "source": "sen_handbook.md",
+  "quote": "không gửi mã xác thực qua SMS"
+ },
+ {
+  "question": "Sen hỗ trợ xác thực hai lớp kiểu gì",
+  "source": "sen_handbook.md",
+  "quote": "Sen hỗ trợ xác thực hai lớp bằng ứng dụng TOTP"
+ },
+ {
+  "question": "Máy chủ Sen đặt ở đâu",
+  "source": "sen_handbook.md",
+  "quote": "Máy chủ chính của Sen đặt tại trung tâm dữ liệu ở Hà Nội"
+ },
+ {
+  "question": "Giới hạn tốc độ API của Sen",
+  "source": "sen_handbook.md",
+  "quote": "API của Sen giới hạn 600 yêu cầu mỗi phút"
+ },
+ {
+  "question": "Sen phát hành bản cập nhật vào ngày nào",
+  "source": "sen_handbook.md",
+  "quote": "Sen phát hành bản cập nhật định kỳ vào thứ Ba"
+ },
+ {
+  "question": "Làm sao đặt lại mật khẩu thành viên Sen",
+  "source": "sen_handbook.md",
+  "quote": "Quản trị viên Sen đặt lại mật khẩu thành viên"
+ },
+ {
+  "question": "Tìm kiếm ngữ nghĩa Sen xử lý tài liệu dài không",
+  "source": "sen_handbook.md",
+  "quote": "Tính năng tìm kiếm ngữ nghĩa của Sen có thể chưa xử lý tốt"
+ },
+ {
+  "question": "Ghi chú phát hành 2.0 tăng giới hạn tải lên Sen thành bao nhiêu",
+  "source": "sen_changelog.md",
+  "quote": "Sen tăng giới hạn dung lượng tệp tải lên lên 100 MB"
+ },
+ {
+  "question": "Sen xuất báo cáo PDF được không",
+  "source": "sen_changelog.md",
+  "quote": "bổ sung xuất báo cáo dạng PDF"
+ },
+ {
+  "question": "Vật liệu TBC thương mại phổ biến là gì",
+  "source": "ceramic_research.md",
+  "quote": "NASA nêu YSZ bán ổn định một phần là vật liệu TBC đang được dùng thương mại."
+ },
+ {
+  "question": "Lớp phủ cách nhiệt nào đang dùng thương mại",
+  "source": "ceramic_research.md",
+  "quote": "NASA nêu YSZ bán ổn định một phần là vật liệu TBC đang được dùng thương mại."
+ },
+ {
+  "question": "Tại nhiệt độ nào YSZ có xu hướng thiêu kết",
+  "source": "ceramic_research.md",
+  "quote": "Ở nhiệt độ cao hơn 1000 °C, lớp YSZ có xu hướng thiêu kết, làm tăng độ dẫn nhiệt."
+ },
+ {
+  "question": "Thử nghiệm diesel đo độ dẫn nhiệt bao nhiêu",
+  "source": "ceramic_research.md",
+  "quote": "Trong thử nghiệm diesel, hệ phủ PS/HYSZ được chọn có độ dẫn nhiệt đo được 0,893 W/m·K tại 371 °C."
+ },
+ {
+  "question": "Kết quả diesel có áp dụng cho mọi lớp phủ YSZ không",
+  "source": "ceramic_research.md",
+  "quote": "không phải thông số chung cho mọi lớp phủ YSZ"
+ },
+ {
+  "question": "Sen import được file gì",
+  "source": "demo.md",
+  "quote": "hỗ trợ nhập tệp CSV và JSON"
+ },
+ {
+  "question": "Dữ liệu lưu trữ của Sen được mã hóa ra sao",
+  "source": "sen_handbook.md",
+  "quote": "mã hóa dữ liệu lưu trữ bằng AES-256"
+ },
+ {
+  "question": "Sự cố khẩn cấp của Sen được xử lý nhanh cỡ nào",
+  "source": "sen_handbook.md",
+  "quote": "phản hồi yêu cầu khẩn cấp trong vòng 4 giờ"
+ },
+ {
+  "question": "Chấm dứt hợp đồng Sen thì dữ liệu bị xóa khi nào",
+  "source": "sen_handbook.md",
+  "quote": "14 ngày để xuất toàn bộ dữ liệu"
+ },
+ {
+  "question": "Sen có gửi OTP qua tin nhắn không",
+  "source": "sen_handbook.md",
+  "quote": "xác thực hai lớp bằng ứng dụng TOTP"
+ },
+ {
+  "question": "Lịch phát hành bản vá của Sen",
+  "source": "sen_handbook.md",
+  "quote": "thứ Ba của tuần thứ hai"
+ },
+ {
+  "question": "Quên mật khẩu thành viên Sen thì quản trị viên làm gì",
+  "source": "sen_handbook.md",
+  "quote": "đặt lại mật khẩu thành viên"
+ },
+ {
+  "question": "Sen tìm kiếm ngữ nghĩa với tài liệu nhiều trang được không",
+  "source": "sen_handbook.md",
+  "quote": "dài hơn 200 trang"
+ },
+ {
+  "question": "Gói nào của Sen xuất được PDF",
+  "source": "sen_changelog.md",
+  "quote": "xuất báo cáo dạng PDF"
+ },
+ {
+  "question": "Hệ phủ PS/HYSZ dẫn nhiệt bao nhiêu",
+  "source": "ceramic_research.md",
+  "quote": "0,893 W/m·K"
+ },
+ {
+  "question": "Số đo diesel có phải thông số chung của YSZ không",
+  "source": "ceramic_research.md",
+  "quote": "không phải thông số chung"
+ },
+ {
+  "question": "Có thể đưa dữ liệu CSV lên Sen không",
+  "source": "demo.md",
+  "quote": "hỗ trợ nhập tệp CSV và JSON"
+ },
+ {
+  "question": "Gửi yêu cầu gấp cho Sen bao lâu có phản hồi",
+  "source": "sen_handbook.md",
+  "quote": "phản hồi yêu cầu khẩn cấp trong vòng 4 giờ"
+ },
+ {
+  "question": "Ngừng dùng Sen thì dữ liệu cũ xử lý ra sao",
+  "source": "sen_handbook.md",
+  "quote": "14 ngày để xuất toàn bộ dữ liệu"
+ },
+ {
+  "question": "Hôm nào Sen tung bản cập nhật",
+  "source": "sen_handbook.md",
+  "quote": "thứ Ba của tuần thứ hai"
+ },
+ {
+  "question": "Sen 2.0 thêm định dạng gì cho gói Doanh nghiệp",
+  "source": "sen_changelog.md",
+  "quote": "xuất báo cáo dạng PDF"
+ },
+ {
+  "question": "Bản 2.0 cho tải tệp tối đa bao nhiêu MB",
+  "source": "sen_changelog.md",
+  "quote": "lên 100 MB mỗi tệp"
+ }
+]

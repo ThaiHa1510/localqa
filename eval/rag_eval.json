@@ -1,0 +1,150 @@
+[
+ {
+  "question": "Sen lưu bản backup trong mấy ngày",
+  "source": "demo.md",
+  "quote": "Dự án Sen lưu bản sao lưu trong 30 ngày."
+ },
+ {
+  "question": "Sen Cơ bản tối đa mấy người dùng",
+  "source": "sen_handbook.md",
+  "quote": "Gói Sen Cơ bản cho phép tối đa 5 người dùng"
+ },
+ {
+  "question": "Sen có đăng nhập SSO không",
+  "source": "sen_handbook.md",
+  "quote": "hỗ trợ đăng nhập một lần SSO qua SAML"
+ },
+ {
+  "question": "Nhật ký truy cập Sen bị xóa sau bao lâu",
+  "source": "sen_handbook.md",
+  "quote": "Nhật ký truy cập của Sen được giữ 90 ngày"
+ },
+ {
+  "question": "Mỗi khóa API Sen gọi được bao nhiêu yêu cầu mỗi phút",
+  "source": "sen_handbook.md",
+  "quote": "API của Sen giới hạn 600 yêu cầu mỗi phút"
+ },
+ {
+  "question": "Trung tâm dữ liệu chính của Sen ở đâu",
+  "source": "sen_handbook.md",
+  "quote": "Máy chủ chính của Sen đặt tại trung tâm dữ liệu ở Hà Nội"
+ },
+ {
+  "question": "YSZ thiêu kết ở nhiệt độ nào",
+  "source": "ceramic_research.md",
+  "quote": "Ở nhiệt độ cao hơn 1000 °C, lớp YSZ có xu hướng thiêu kết"
+ },
+ {
+  "question": "Doanh thu Sen bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Giá gói Sen Doanh nghiệp là bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Sen có ứng dụng iOS không",
+  "expect": "refuse"
+ },
+ {
+  "question": "Thời tiết Hà Nội hôm nay",
+  "expect": "refuse"
+ },
+ {
+  "question": "Giới hạn dung lượng tệp tải lên của Sen",
+  "expect": "conflict"
+ },
+ {
+  "question": "Có thể đưa tệp JSON vào Sen không",
+  "source": "demo.md",
+  "quote": "hỗ trợ nhập tệp CSV và JSON"
+ },
+ {
+  "question": "Sen có dùng AES-256 không",
+  "source": "sen_handbook.md",
+  "quote": "mã hóa dữ liệu lưu trữ bằng AES-256"
+ },
+ {
+  "question": "Xác thực hai lớp của Sen dùng ứng dụng gì",
+  "source": "sen_handbook.md",
+  "quote": "xác thực hai lớp bằng ứng dụng TOTP"
+ },
+ {
+  "question": "Sen ra bản cập nhật hằng tháng vào hôm nào",
+  "source": "sen_handbook.md",
+  "quote": "thứ Ba của tuần thứ hai"
+ },
+ {
+  "question": "Quản trị viên Sen đặt lại mật khẩu ở mục nào",
+  "source": "sen_handbook.md",
+  "quote": "đặt lại mật khẩu thành viên"
+ },
+ {
+  "question": "Tìm kiếm ngữ nghĩa của Sen giới hạn bao nhiêu trang",
+  "source": "sen_handbook.md",
+  "quote": "dài hơn 200 trang"
+ },
+ {
+  "question": "Bản 2.0 của Sen thêm định dạng xuất báo cáo nào",
+  "source": "sen_changelog.md",
+  "quote": "xuất báo cáo dạng PDF"
+ },
+ {
+  "question": "Độ dẫn nhiệt đo tại 371 °C trong thử nghiệm diesel",
+  "source": "ceramic_research.md",
+  "quote": "0,893 W/m·K"
+ },
+ {
+  "question": "Dùng kết quả diesel làm thông số cho mọi lớp phủ YSZ được không",
+  "source": "ceramic_research.md",
+  "quote": "không phải thông số chung"
+ },
+ {
+  "question": "Sen có hỗ trợ nhập tệp Excel không",
+  "expect": "refuse"
+ },
+ {
+  "question": "Sen có ứng dụng Android không",
+  "expect": "refuse"
+ },
+ {
+  "question": "Độ dẫn nhiệt của YSZ ở 2000 °C là bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Sen sao lưu dữ liệu ở nước ngoài không",
+  "expect": "refuse"
+ },
+ {
+  "question": "Gói Doanh nghiệp của Sen cho bao nhiêu người dùng",
+  "source": "sen_handbook.md",
+  "quote": "không giới hạn số người dùng"
+ },
+ {
+  "question": "Uptime cam kết hằng tháng của gói Doanh nghiệp Sen",
+  "source": "sen_handbook.md",
+  "quote": "99,9% mỗi tháng"
+ },
+ {
+  "question": "Sen có cho nhập CSV không",
+  "source": "demo.md",
+  "quote": "hỗ trợ nhập tệp CSV và JSON"
+ },
+ {
+  "question": "YSZ có được dùng thương mại làm TBC không",
+  "source": "ceramic_research.md",
+  "quote": "đang được dùng thương mại"
+ },
+ {
+  "question": "Sen có hỗ trợ đăng nhập bằng Google không",
+  "expect": "refuse"
+ },
+ {
+  "question": "Phí vượt hạn mức API của Sen là bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Sen giữ nhật ký truy cập 180 ngày đúng không",
+  "expect": "refuse"
+ }
+]

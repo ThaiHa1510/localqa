@@ -1,0 +1,41 @@
+# Roadmap LocalQA · Từ V1 đến pilot nội bộ
+
+**Cập nhật V3** · [Bản RAG chạy cục bộ](rag-v3.md) đã có tìm kiếm từ khóa và vector độc lập, RRF, trích nguồn qua Qwen, API chỉ đọc với khóa gắn tenant và vai trò, cùng bộ đo hồi quy. Tên bản phát hành và các mốc hạ tầng bên dưới được theo dõi riêng. Chuyển PostgreSQL, lịch sử sự kiện và phục hồi sau sự cố vẫn còn trong kế hoạch.
+
+Mục tiêu là cho phép nhân viên hỏi bằng tiếng Việt, truy xuất chỉ số theo đúng quyền, kiểm tra và đối chiếu từng kết quả ngay trong hạ tầng của doanh nghiệp. Phạm vi V1 là thử nghiệm một công ty, chạy CLI. Ước lượng cho một kỹ sư toàn thời gian làm pilot và cần điều chỉnh sau khi khảo sát nguồn thật.
+
+| Mốc | Ước lượng ban đầu | Sản phẩm bàn giao | Điều kiện chuyển bước |
+|---|---|---|---|
+| V1 · Đã triển khai | 1–2 tuần | SQLite, quy tắc ngày chốt, đối soát, RAG nghiệp vụ, dữ liệu mở, tải thử | [Bộ nghiệm thu](nghiem-thu.md) chạy lại được |
+| V2 · Đã có API thử nghiệm | 2 tuần | Hoàn thiện PostgreSQL, migration, lịch sử sự kiện, phân quyền và chính sách lưu log | Hai doanh nghiệp thử nghiệm tách biệt, test quyền và phục hồi thành công |
+| V3 · Đã có bản cục bộ | 2 tuần | Đã có ingestion, duyệt, phiên bản, tìm kiếm và RRF. Còn kiểm chứng E5 và câu hỏi độc lập | Đủ Recall@5 và nguồn đúng phiên bản trên câu hỏi độc lập |
+| V4 | 2–3 tuần | Điều phối ý định, danh sách tool SQL, tham số có schema và kiểm chứng JSON | Không thực thi SQL tùy ý, đạt tỷ lệ chọn tool và ngày chốt |
+| V5 | 2–3 tuần | Đo Qwen gốc, thử adapter CRM, quản lý phiên bản và rollback | Chỉ chuyển adapter khi thắng benchmark và không tăng lỗi số, quyền hoặc từ chối |
+| V6 | 2–3 tuần | Giao diện, giám sát, kiểm thử tải đồng thời và triển khai pilot | Kiểm chứng mạng nội bộ, tốc độ, khôi phục và phê duyệt nghiệp vụ |
+
+## Backlog theo mức ưu tiên
+
+### P0 · Trước khi đưa dữ liệu thật vào
+
+1. **Tài chính và backend** thống nhất tên KPI, kỳ ghi nhận, quy trình hủy và làm tròn. Đối chiếu ít nhất hai tháng đã khóa với sổ đã duyệt. Phân biệt giá trị hóa đơn, doanh thu kế toán, tiền thu và số dư.
+2. **Backend** chuyển trạng thái lead, đổi chủ sở hữu và void thành sự kiện có ngày hiệu lực. V1 khóa cả dòng, nên việc chốt tháng có thể cản cập nhật tương lai. Bảo đảm tái dựng được nợ và cohort tại mọi kỳ đã đóng.
+3. **Backend và bảo mật** lấy tenant từ phiên đăng nhập, lọc trước cả SQL và tìm tài liệu. Thử chéo tenant, vai trò, cache, export và log. Tài khoản báo cáo chỉ đọc. Giữ đường nhập web tách khỏi môi trường CRM.
+4. **Vận hành** tách dữ liệu, bản sao lưu và log. Mã hóa, thử phục hồi, chặn kết nối ra ngoài khi chạy nội bộ, không đẩy prompt hay adapter riêng lên dịch vụ ngoài. Xác nhận bằng quan sát lưu lượng trong môi trường thử.
+5. **QA** chạy accept_v1.py trên mỗi thay đổi. Sai một đồng ở ca đã duyệt, truy cập ngoài quyền hoặc dữ liệu sai nguồn đều chặn phát hành.
+
+### P1 · Sau khi đã kiểm soát dữ liệu
+
+- Chuẩn hóa danh mục 30–50 chỉ số. Bắt đầu bằng lead mới, thắng cohort, deal theo ngày ký, hóa đơn thuần, tiền thu, nợ quá hạn. Mỗi chỉ số cần tên, đơn vị, khoảng thời gian, phiên bản, quyền và ví dụ đối chứng.
+- Tách bước kiểm tra toàn sổ ra khỏi đường truy vấn nóng. Dùng lưu vết dữ liệu đã kiểm tra, số dư đầu kỳ và phép cộng dồn theo ngày. So khớp với V1 trước khi dùng cache. Khóa cache phải chứa tenant, quyền, kỳ, as_of và phiên bản nguồn.
+- Xây bộ câu hỏi viết tay gồm phủ định, kỳ giao nhau, số giống nhau khác đơn vị, nguồn hết hiệu lực và tài liệu có chỉ thị lạ. Đo trước và sau thay đổi tìm kiếm.
+- Triển khai API từ các hàm trong metrics_v1.py. Bắt đầu với monthly_report và đối chiếu hai kỳ. Gọi tool qua danh sách cho phép. Không để model chọn tenant hoặc kết nối database.
+
+### P2 · Chỉ làm sau khi có số đo
+
+- Thử LoRA riêng để giảm lỗi chọn chỉ số hoặc trình bày. Giữ baseline và kiểm thử độc lập. Nếu không cải thiện, giữ phiên bản đã duyệt.
+- Bổ sung dashboard, báo cáo định kỳ, PDF và Excel có truy vết. Mọi hành động gửi ra ngoài cần quyền riêng.
+- Đánh giá bài toán churn bằng dữ liệu tách miền. Cần tách thời gian quan sát, nhãn và nhóm khách hàng để tránh học từ tương lai.
+
+## Cách quyết định phát hành
+
+Chủ nghiệp vụ ký duyệt quy tắc. QA lưu phiên bản schema, hash tập kiểm thử, kết quả, thời gian chạy và lỗi còn mở. Vận hành giữ bản triển khai trước cùng kế hoạch rollback. Khi có sự cố, tắt phần sinh ngôn ngữ trước, tiếp tục xuất báo cáo SQL nếu dữ liệu và quyền vẫn vượt kiểm tra. Nếu đối soát sai, dừng xuất và điều tra từ chứng từ.

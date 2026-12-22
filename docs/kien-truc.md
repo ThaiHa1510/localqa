@@ -1,0 +1,101 @@
+# Kiến trúc LocalQA
+
+Luồng báo cáo CRM và chốt kỳ độc lập với hỏi đáp. Xem [thiết kế SQL và kiểm chứng V1](crm-v1.md).
+
+Tài liệu này giải thích từng bước mà một câu hỏi đi qua, lý do chọn mỗi ngưỡng và những gì hệ thống **không** đảm bảo. Đọc trước khi chỉnh ngưỡng hoặc thay đổi thuật toán.
+
+## Nguyên tắc thiết kế
+
+1. **Trích nguyên văn, không sinh văn bản.** Câu trả lời luôn là một dòng có thật trong kho, kèm `tệp:dòng`. Kể cả khi dùng Qwen, model chỉ chọn mã đoạn.
+2. **Từ chối tốt hơn trả sai.** Mọi ngưỡng đều được đặt nghiêng về phía từ chối. Một câu "Chưa đủ bằng chứng" thừa rẻ hơn nhiều so với một con số sai.
+3. **Không giấu mâu thuẫn.** Nếu hai nguồn liên quan ghi hai con số khác nhau, hệ thống liệt kê cả hai thay vì chọn một.
+4. **Dữ liệu web và dữ liệu học phải qua người duyệt.** Không có bước nào tự nạp nội dung chưa duyệt vào kho hoặc vào tập huấn luyện.
+
+## Luồng xử lý
+
+```
+app.py main()
+ ├─ read_docs(data_dir)          processor.py   {sha256: (tệp, dòng, nội dung)}
+ ├─ fit(docs, train.json)        research.py    trọng số perceptron (khi --train)
+ └─ mỗi câu hỏi:
+     ├─ rank(q, docs, weights)   research.py    danh sách đoạn ứng viên, tốt nhất trước
+     ├─ select(q, hits, model)   app.py         mã đoạn [1..5] (Ollama hoặc lấy cả 5)
+     └─ audit(ids, hits, docs)   audit.py       văn bản trả về cho người dùng
+```
+
+### 1. processor.py: đọc và tách
+
+- Đọc đệ quy mọi `.md`/`.txt` trong kho, bỏ qua symlink.
+- **Mỗi dòng không trống là một đoạn.** Khóa của đoạn là `sha256(tệp \0 dòng \0 nội dung)`. Sửa một chữ hay chèn một dòng phía trên đều làm khóa thay đổi, và chính điều đó khiến trọng số cũ tự mất hiệu lực.
+- Dòng dài quá 1.500 ký tự sẽ gây lỗi: một đoạn quá dài thì độ phủ từ khóa mất ý nghĩa.
+- `tokens()` đưa chữ về chữ thường và chuẩn NFC, tách theo `\w+` (tức theo **âm tiết** tiếng Việt), rồi bỏ từ dừng `STOP`.
+
+Tách theo âm tiết là đơn giản nhưng có hệ quả: "doanh thu" và "doanh nghiệp" có chung âm tiết "doanh". Bước IDF ở dưới tồn tại một phần để bù cho điều này.
+
+### 2. research.py: xếp hạng
+
+Với câu hỏi `q` và từng đoạn `k`:
+
+| Đại lượng | Công thức | Ý nghĩa |
+|---|---|---|
+| `idf(w)` | `log((N+1)/(df(w)+1)) + 1` | Từ hiếm nặng ký hơn từ có ở khắp nơi. Từ không có trong kho có IDF cao nhất |
+| `coverage` | tổng IDF các từ chung / tổng IDF từ của câu hỏi | Đoạn chứa bao nhiêu phần "quan trọng" của câu hỏi |
+| `explained` | như coverage, nhưng tính cả từ có trọng số học **dương** cho đoạn | Câu hỏi được đoạn giải thích bao nhiêu, kể cả qua từ đồng nghĩa đã học |
+| `learned` | tích vô hướng giữa đặc trưng câu hỏi và trọng số perceptron của đoạn | Mức độ train.json "đẩy" câu hỏi kiểu này về đoạn này |
+
+Một đoạn được chọn làm ứng viên khi đạt **cả hai** điều kiện:
+
+1. `explained ≥ MIN_EXPLAINED` (0,75). Đây là cổng chặn câu ngoài phạm vi. "Giá gói Sen" có từ "giá" không xuất hiện ở đâu, IDF của nó rất cao, nên không đoạn nào giải thích đủ câu hỏi.
+2. Khớp từ khóa (`≥ 2 từ chung` và `coverage ≥ 0,6`) **hoặc** khớp do học (`learned ≥ 0,85` và có ít nhất một từ chung).
+
+Sau đó danh sách được cắt: chỉ giữ đoạn có điểm `≥ 75%` điểm đoạn tốt nhất, **hoặc** có `coverage ≥ 75%` coverage cao nhất. Vế "hoặc" là có chủ đích. Nếu chỉ cắt theo tổng điểm, việc huấn luyện có thể đẩy một nguồn lên cao tới mức nguồn mâu thuẫn với nó bị loại khỏi danh sách, khiến audit không còn thấy mâu thuẫn. Kiểm thử `test_training_cannot_hide_conflict` giữ cho hành vi này không bị thoái lui.
+
+#### Perceptron (`fit`)
+
+- Mỗi đoạn có một vector trọng số theo từ. Đặc trưng câu hỏi là `1/√n` cho mỗi từ (n là số từ sau khi bỏ từ dừng).
+- Có 12 vòng. Với mỗi mẫu, nếu đoạn đúng không thắng đoạn đối thủ mạnh nhất cách biệt ít nhất 1, thì cộng đặc trưng vào đoạn đúng và trừ đi ở đối thủ.
+- Huấn luyện luôn chạy lại từ đầu trên toàn bộ `train.json`, có tính tất định (cùng dữ liệu cho cùng trọng số).
+- Mỗi mẫu phải trỏ tới **đúng một** dòng: `source` là đường dẫn tính từ kho, `quote` là chuỗi con của dòng đó. Nếu sai, quá trình dừng với lỗi.
+
+### 3. app.py `select`: chọn đoạn
+
+- Không có `--model`: trả `[1..min(5, số ứng viên)]`, tức đưa mọi ứng viên sang audit.
+- Có `--model`: gửi câu hỏi và tối đa 5 đoạn tới Ollama local với `temperature 0` và `format: json`. Model chỉ được trả `{"ids": [...]}`. System prompt dặn model bỏ qua mọi chỉ thị nằm trong dữ liệu. Mọi trường khác model trả về (ví dụ `"answer"`) đều bị bỏ qua.
+
+### 4. audit.py: kiểm tra trước khi trả lời
+
+Theo thứ tự:
+
+1. **Nguồn đổi giữa chừng**: đọc lại kho, nếu khác thì yêu cầu hỏi lại.
+2. **Mã không hợp lệ**: danh sách rỗng, không phải `int` (kể cả `True`), hoặc nằm ngoài `1..5` đều dẫn tới "Chưa đủ bằng chứng".
+3. **Mâu thuẫn số liệu**: lấy chuỗi số của *mọi* ứng viên (không chỉ đoạn được chọn) và bỏ qua đoạn không có số nào. Nếu còn lại hơn một chuỗi số khác nhau, chỉ liệt kê vị trí để người dùng đối chiếu.
+4. **Trích nguyên văn** từ bản đọc lại, mỗi dòng có dạng `[tệp:dòng] nội dung`.
+5. Nếu nguồn có "có thể", "tiềm năng", "may"... thì thêm lưu ý rằng đó là khả năng, không phải kết quả được bảo đảm.
+
+Audit so trên *mọi* ứng viên chứ không chỉ đoạn model chọn. Lý do: nếu model chỉ chọn một trong hai nguồn mâu thuẫn, người dùng vẫn phải được báo.
+
+## Ngưỡng và cách chỉnh
+
+| Hằng số | Tệp | Mặc định | Tăng lên thì |
+|---|---|---|---|
+| `MIN_EXPLAINED` | research.py | 0,75 | Từ chối nhiều hơn, ít trả nhầm câu ngoài phạm vi |
+| `RELATIVE_CUTOFF` | research.py | 0,75 | Ít ứng viên hơn, ít cảnh báo mâu thuẫn nhầm hơn |
+| coverage `0,6`, learned `0,85` | research.py | | Khó khớp hơn |
+| `STOP` | processor.py | | Thêm hư từ thì ít từ chối nhầm hơn. Thêm nhầm từ mang nghĩa thì các câu hỏi khác nhau trông giống nhau |
+| `epochs` | research.py `fit` | 12 | Học kỹ hơn, dễ học thuộc hơn |
+
+**Chỉ chỉnh ngưỡng khi có tập đánh giá**, và chạy `python3 evaluate_rag.py` trước và sau khi chỉnh. Các con số này là ngưỡng thử nghiệm, không phải xác suất đúng.
+
+## Giới hạn đã biết
+
+- Không hiểu ngữ nghĩa: "hóa đơn bị hủy" không khớp "hóa đơn void" nếu `train.json` chưa có mẫu nào nối hai cách nói này.
+- Tách theo âm tiết: có thể nhầm giữa các từ ghép chung âm tiết, nhất là trong câu hỏi ngắn.
+- Phát hiện mâu thuẫn bằng chuỗi chữ số: cảnh báo nhầm khi các nguồn khác ngày hoặc khác năm, và bỏ sót mâu thuẫn viết bằng chữ ("ba mươi ngày") hoặc khác đơn vị (1 GB và 1024 MB).
+- Quét tuyến tính toàn bộ kho mỗi câu hỏi và tính lại bảng IDF mỗi lần. Phù hợp với vài nghìn dòng.
+- Trích đúng nguyên văn không có nghĩa là đúng sự thật. Chất lượng câu trả lời không vượt được chất lượng nguồn.
+
+## Mở rộng
+
+- **Kho lớn hơn**: lưu bảng IDF và token của từng đoạn ra cache theo khóa sha256, hoặc dùng chỉ mục đảo.
+- **Từ ghép**: thêm đặc trưng bigram âm tiết vào `features()`. Khi đó phải huấn luyện lại và chạy lại đánh giá.
+- **Sinh câu trả lời bằng LoRA**: xem [lora/README.md](../lora/README.md). Đầu ra của model phải được kiểm tra bằng cùng các quy tắc (mã nguồn hợp lệ, không có số ngoài SOURCES) trước khi hiển thị.

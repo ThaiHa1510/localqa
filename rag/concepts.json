@@ -1,0 +1,21 @@
+{
+  "overdue": ["quá hạn", "trả chậm", "trễ hạn", "chậm trả", "trễ hẹn thanh toán", "chậm thanh toán", "nợ xấu quá hạn", "past due", "overdue"],
+  "not_due": ["chưa đến hạn", "chưa tới hạn", "còn hạn", "chưa quá hạn", "không quá hạn", "trong hạn"],
+  "unpaid": ["chưa thanh toán", "chưa trả tiền", "chưa trả", "chưa thu tiền", "chưa chi trả", "không thanh toán", "unpaid"],
+  "paid": ["đã thanh toán", "đã trả tiền", "đã thu tiền", "đã trả", "đã chi trả", "đã tất toán", "paid"],
+  "cancelled": ["đã hủy", "bị hủy", "hóa đơn hủy", "đã huỷ", "bị huỷ", "hóa đơn void", "void"],
+  "invoice": ["hóa đơn", "hoá đơn", "invoice", "chứng từ bán hàng"],
+  "debt": ["công nợ", "khoản phải thu", "dư nợ", "tiền còn nợ", "số tiền còn thiếu", "khoản nợ"],
+  "refund": ["hoàn tiền", "hoàn trả tiền", "hoàn lại tiền", "trả lại tiền", "refund"],
+  "revenue": ["doanh thu", "doanh số", "sales revenue"],
+  "profit": ["lợi nhuận", "tiền lãi", "profit"],
+  "net_cash": ["tiền thu ròng", "thu ròng", "thực thu", "tiền thực nhận"],
+  "lead": ["lead", "khách hàng tiềm năng", "khách tiềm năng", "đầu mối bán hàng"],
+  "win_rate": ["tỷ lệ thắng", "tỉ lệ thắng", "tỷ lệ chốt đơn", "tỉ lệ chốt đơn", "win rate"],
+  "discount": ["chiết khấu", "giảm giá", "ưu đãi giá", "discount"],
+  "tax": ["tiền thuế", "thuế", "vat", "gtgt"],
+  "shipping": ["vận chuyển", "giao hàng", "giao nhận", "shipping"],
+  "warranty": ["bảo hành", "warranty"],
+  "stock": ["tồn kho", "hàng trong kho", "hàng còn lại"],
+  "salary": ["tiền lương", "lương", "salary"]
+}

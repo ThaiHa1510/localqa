@@ -1,0 +1,46 @@
+{
+  "seed": 0,
+  "counts": {
+    "train": {
+      "answer": 76,
+      "injection": 39,
+      "offtopic": 24,
+      "irrelevant": 39,
+      "empty": 25,
+      "conflict": 14
+    },
+    "valid": {
+      "answer": 9,
+      "irrelevant": 5,
+      "conflict": 2,
+      "empty": 2,
+      "injection": 5,
+      "offtopic": 2
+    },
+    "test": {
+      "offtopic": 6,
+      "answer": 12,
+      "injection": 6,
+      "irrelevant": 6,
+      "empty": 3,
+      "conflict": 2
+    }
+  },
+  "outputs": {
+    "train.jsonl": "b8431d8558f6e4669b724cbac8b97d2f3944ff9815600f4a087c82e201cc3024",
+    "valid.jsonl": "8af6a28f2622f25a7cc24a2ed64561c01937c967c0f4d8a2efcdcb7ffdd11c4f",
+    "test.jsonl": "cfc0860d8ff2c882a082e3b559880933a3a59fe803679ddf279afde17c4091ae"
+  },
+  "inputs": {
+    "data/ceramic_research.md": "5650974f4787100cae61c45babd370d969be59e8e57dc74c22061879c5a2806d",
+    "data/demo.md": "eb0307ae0bf3f83cf5550578156f0927406ee08105b5ffee97c9b756762fb17a",
+    "data/sen_changelog.md": "96ad0782f15637d11a6d57019503a39d5e40bb61ee59f1bf98b9e7a1306a475d",
+    "data/sen_handbook.md": "646d72da671a46c3667ac2c774e5f3b0b1df1a39a8e06fb702c48c8d2941e473",
+    "demo_business/rag/data_handling.md": "c16e587f1e9f57f9c7e9468fc60ca9cb0cd64738fb0bd8c56b72010c33a18485",
+    "demo_business/rag/glossary.md": "3e04a07603ade138b24f67761ebd006b8f9040be8ffc08bba4f825abffc1eef5",
+    "demo_business/rag/metric_definitions.md": "648879d163401452489f02c988acae67dcc6e3474c42acbfa9b33f6d57653a7b",
+    "demo_business/rag/report_policy.md": "5904c4c5594020712b68fd33b141e4aad3db9c246be7fe684f524124713335a9",
+    "demo_business/rag/train.json": "ce5cd4de0d7d115ecf995787061a312bab12c4e543539b901839cb4eb75eac10",
+    "train.json": "0d175867384fc778a3215ce5cd51fb86c61a242774dcd8d2e5f87dfefc10e463"
+  }
+}

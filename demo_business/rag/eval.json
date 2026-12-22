@@ -1,0 +1,119 @@
+[
+ {
+  "question": "Cách tính tỷ lệ thắng theo cohort",
+  "source": "metric_definitions.md",
+  "quote": "Tỷ lệ thắng cohort bằng số lead có won_at đến hết ngày chốt"
+ },
+ {
+  "question": "Hóa đơn bị hủy có tính vào doanh thu không",
+  "source": "metric_definitions.md",
+  "quote": "Hóa đơn void bị loại."
+ },
+ {
+  "question": "Tiền lưu kiểu số thực hay số nguyên",
+  "source": "data_handling.md",
+  "quote": "Mọi số tiền trong cơ sở dữ liệu lưu bằng số nguyên VND"
+ },
+ {
+  "question": "Lead trạng thái won bắt buộc cột nào",
+  "source": "glossary.md",
+  "quote": "Trạng thái lead won nghĩa là"
+ },
+ {
+  "question": "Doanh thu năm 2025 của An Phú là bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Ai là giám đốc An Phú",
+  "expect": "refuse"
+ },
+ {
+  "question": "Tiền thu ròng tính thế nào",
+  "source": "metric_definitions.md",
+  "quote": "Tiền thu ròng bằng"
+ },
+ {
+  "question": "Phân biệt phiếu điều chỉnh giảm và hoàn tiền",
+  "source": "metric_definitions.md",
+  "quote": "Phiếu điều chỉnh giảm làm giảm"
+ },
+ {
+  "question": "Tỷ lệ đăng ký Bank Marketing là gì",
+  "source": "metric_definitions.md",
+  "quote": "Tỷ lệ đăng ký Bank Marketing bằng"
+ },
+ {
+  "question": "Bank Marketing có bao nhiêu khách VIP tại Đà Nẵng",
+  "expect": "refuse"
+ },
+ {
+  "question": "Lead trạng thái new đã được đánh giá chưa",
+  "source": "glossary.md",
+  "quote": "lead mới ghi nhận, chưa được nhân viên kinh doanh đánh giá"
+ },
+ {
+  "question": "Nhân viên phụ trách lead lưu ở cột nào",
+  "source": "glossary.md",
+  "quote": "Cột owner của lead"
+ },
+ {
+  "question": "Báo cáo tháng có phải nêu phiên bản định nghĩa chỉ số không",
+  "source": "data_handling.md",
+  "quote": "ghi rõ phiên bản định nghĩa chỉ số"
+ },
+ {
+  "question": "Chốt số liệu giữa tháng thì doanh số tính đến khi nào",
+  "source": "metric_definitions.md",
+  "quote": "Ngày chốt giữa tháng giới hạn"
+ },
+ {
+  "question": "Báo cáo quản trị có ghi tên khách hàng không",
+  "source": "report_policy.md",
+  "quote": "Tên khách hàng trong báo cáo quản trị"
+ },
+ {
+  "question": "LLM có được đổi đơn vị tiền không",
+  "source": "report_policy.md",
+  "quote": "thay đổi đơn vị tiền"
+ },
+ {
+  "question": "Khi nào hóa đơn bị coi là quá hạn",
+  "source": "data_handling.md",
+  "quote": "Hóa đơn quá hạn là hóa đơn issued"
+ },
+ {
+  "question": "Lead mất có nằm trong mẫu số tỷ lệ thắng không",
+  "source": "glossary.md",
+  "quote": "Lead mất vẫn thuộc mẫu số"
+ },
+ {
+  "question": "Lương nhân viên kinh doanh An Phú bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Hạn mức tín dụng của khách hàng là bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Lead có thể nhập từ nguồn Zalo không",
+  "expect": "refuse"
+ },
+ {
+  "question": "Lead qualified lưu ngày xác nhận ở cột nào",
+  "source": "glossary.md",
+  "quote": "ngày xác nhận lưu ở cột qualified_at"
+ },
+ {
+  "question": "Import lead có ghi một phần tệp khi lỗi không",
+  "source": "data_handling.md",
+  "quote": "toàn bộ tệp không được ghi"
+ },
+ {
+  "question": "An Phú có bao nhiêu nhân viên kinh doanh",
+  "expect": "refuse"
+ },
+ {
+  "question": "Thuế thu nhập doanh nghiệp của An Phú là bao nhiêu",
+  "expect": "refuse"
+ }
+]

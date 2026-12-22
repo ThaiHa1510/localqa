@@ -1,0 +1,26 @@
+[
+ {
+  "question": "Đội hỗ trợ Sen trả lời yêu cầu gấp trong mấy giờ",
+  "source": "sen_handbook.md",
+  "quote": "phản hồi yêu cầu khẩn cấp trong vòng 4 giờ"
+ },
+ {
+  "question": "Ngừng dùng Sen thì còn mấy ngày để tải dữ liệu về",
+  "source": "sen_handbook.md",
+  "quote": "14 ngày để xuất toàn bộ dữ liệu"
+ },
+ {
+  "question": "Sen cho tải tệp lớn tối đa bao nhiêu MB",
+  "expect": "conflict"
+ },
+ {
+  "question": "Sen bảo mật đường truyền bằng TLS phiên bản nào",
+  "source": "sen_handbook.md",
+  "quote": "TLS 1.2 trở lên"
+ },
+ {
+  "question": "Bản sao dự phòng của Sen đặt ở thành phố nào",
+  "source": "sen_handbook.md",
+  "quote": "bản sao dự phòng đặt tại TP. Hồ Chí Minh"
+ }
+]

@@ -1,0 +1,36 @@
+# Cấu hình mlx_lm lora cho LocalQA. Dùng:  mlx_lm.lora -c lora/config.yaml
+# Mọi khóa trùng tên tham số dòng lệnh; tham số dòng lệnh ghi đè giá trị ở đây.
+
+# Model instruct dạng MLX. Thay bằng đường dẫn local nếu đã tải sẵn.
+model: mlx-community/Qwen3-4B-Instruct-2507-4bit
+train: true
+fine_tune_type: lora
+data: lora/data              # cần train.jsonl và valid.jsonl, test.jsonl dùng cho --test
+adapter_path: adapters/localqa-v2
+seed: 0
+
+# Chỉ tính loss trên câu trả lời, không học thuộc SOURCES và system prompt.
+mask_prompt: true
+
+# ~220 mẫu, batch 2 => ~110 bước mỗi epoch. 165 bước ~ 1,5 epoch.
+# Lần chạy 330 bước (2026-12-22): val loss thấp nhất ở bước 110-165 (0,061) rồi tăng
+# lên 0,076 ở bước 330, tức đã bắt đầu học thuộc.
+# Tăng dữ liệu trước khi tăng iters: tập nhỏ lặp quá nhiều sẽ học thuộc.
+batch_size: 2
+iters: 165
+learning_rate: 5.0e-5
+num_layers: 16
+lora_parameters:
+  rank: 8
+  scale: 20.0
+  dropout: 0.05
+
+max_seq_length: 1024
+grad_checkpoint: true        # giảm RAM, chậm hơn khoảng 20%
+
+steps_per_report: 10
+steps_per_eval: 55
+val_batches: -1              # dùng toàn bộ valid.jsonl
+save_every: 55
+test: true
+test_batches: -1

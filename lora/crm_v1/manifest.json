@@ -1,0 +1,22 @@
+{
+  "groups": 328,
+  "observations": 8358,
+  "yes": 284,
+  "doi": "10.24432/C5K306",
+  "license": "CC BY 4.0",
+  "input_sha256": "e146253b68df908750bf1e843d2eded37ace88ad43ceb995c9ac2a06c29fcbb1",
+  "splits": {
+    "train": {
+      "count": 204,
+      "sha256": "ccb3713e56c14203bfbc0d345ff657fc68b6aeec706f0c560bfaf26b69019fa0"
+    },
+    "valid": {
+      "count": 36,
+      "sha256": "584b2fd323982e28719758643621e8b1c1f07adf8241bc492b0ec66d4db8cf07"
+    },
+    "test": {
+      "count": 36,
+      "sha256": "5a83944407afdd12db1b7476c8302db9acb23a2f594f19dab0336a1b6bf460ca"
+    }
+  }
+}

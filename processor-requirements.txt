@@ -1,0 +1,12 @@
+# Python 3.12. RapidOCR supplies the offline recognition model.
+pypdfium2==5.13.0
+openpyxl==3.1.5
+xlrd==2.0.2
+python-docx==1.2.0
+pillow==13.0.0
+numpy==2.3.5
+tokenizers==0.23.3
+rapidocr==3.9.2
+onnxruntime==1.31.1
+# Synthetic mixed-PDF test
+reportlab==4.4.10

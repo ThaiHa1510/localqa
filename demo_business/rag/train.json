@@ -1,0 +1,187 @@
+[
+ {
+  "question": "Tỷ lệ thắng cohort là gì",
+  "source": "metric_definitions.md",
+  "quote": "Tỷ lệ thắng cohort bằng số lead có won_at đến hết ngày chốt chia cho số lead tạo trong kỳ, nhân 100."
+ },
+ {
+  "question": "Hóa đơn void có được tính doanh thu không",
+  "source": "metric_definitions.md",
+  "quote": "Doanh thu hóa đơn chưa VAT là tổng net_amount_vnd của hóa đơn issued có issue_date nằm trong tháng. Hóa đơn void bị loại."
+ },
+ {
+  "question": "LLM có được tự tính số liệu CRM không",
+  "source": "report_policy.md",
+  "quote": "LLM chỉ tóm tắt số liệu, không được tự thực hiện phép tính, thay đổi đơn vị tiền hoặc suy đoán nguyên nhân kinh doanh khi thiếu bằng chứng."
+ },
+ {
+  "question": "Lead mới được tính thế nào",
+  "source": "metric_definitions.md",
+  "quote": "Lead mới là bản ghi lead có created_at nằm trong tháng báo cáo."
+ },
+ {
+  "question": "Deal thắng theo ngày thắng là gì",
+  "source": "metric_definitions.md",
+  "quote": "Deal thắng theo ngày thắng là số lead có won_at"
+ },
+ {
+  "question": "VAT đầu ra tính thế nào",
+  "source": "metric_definitions.md",
+  "quote": "VAT đầu ra theo hóa đơn phát hành bằng tổng số VAT từng hóa đơn issued trong kỳ."
+ },
+ {
+  "question": "Tiền đã thu trong tháng tính ra sao",
+  "source": "metric_definitions.md",
+  "quote": "Tiền đã thu trong tháng là tổng amount_vnd"
+ },
+ {
+  "question": "Số liệu chính thức lấy từ đâu",
+  "source": "report_policy.md",
+  "quote": "Chỉ báo cáo được tạo từ truy vấn SQLite đã định nghĩa"
+ },
+ {
+  "question": "Khi RAG không có câu trả lời thì phản hồi gì",
+  "source": "report_policy.md",
+  "quote": "Nếu nguồn RAG không có câu trả lời, phản hồi phải là Chưa đủ bằng chứng."
+ },
+ {
+  "question": "Prompt huấn luyện xử lý tên và email khách hàng thế nào",
+  "source": "report_policy.md",
+  "quote": "Các prompt huấn luyện phải thay tên, email"
+ },
+ {
+  "question": "Trạng thái qualified nghĩa là gì",
+  "source": "glossary.md",
+  "quote": "Trạng thái lead qualified nghĩa là"
+ },
+ {
+  "question": "Lead lost có tính vào tỷ lệ thắng không",
+  "source": "glossary.md",
+  "quote": "Trạng thái lead lost nghĩa là"
+ },
+ {
+  "question": "Nguồn lead hợp lệ gồm những gì",
+  "source": "glossary.md",
+  "quote": "Nguồn lead hợp lệ gồm Website, Facebook, Referral và Event"
+ },
+ {
+  "question": "Hóa đơn void là gì",
+  "source": "glossary.md",
+  "quote": "Hóa đơn có trạng thái issued là hóa đơn đã phát hành"
+ },
+ {
+  "question": "vat_rate_bps lưu theo đơn vị nào",
+  "source": "glossary.md",
+  "quote": "Thuế suất VAT lưu ở cột vat_rate_bps"
+ },
+ {
+  "question": "Import CSV lỗi một dòng thì sao",
+  "source": "data_handling.md",
+  "quote": "Import CSV lead chạy trong một transaction"
+ },
+ {
+  "question": "CSV import lead cần những cột nào",
+  "source": "data_handling.md",
+  "quote": "Tệp CSV import lead phải có đúng các cột"
+ },
+ {
+  "question": "Số tiền lưu bằng kiểu dữ liệu gì",
+  "source": "data_handling.md",
+  "quote": "Mọi số tiền trong cơ sở dữ liệu lưu bằng số nguyên VND"
+ },
+ {
+  "question": "Công nợ phải thu tính thế nào",
+  "source": "data_handling.md",
+  "quote": "Công nợ phải thu của một hóa đơn bằng"
+ },
+ {
+  "question": "Hóa đơn quá hạn là gì",
+  "source": "data_handling.md",
+  "quote": "Hóa đơn quá hạn là hóa đơn issued"
+ },
+ {
+  "question": "Thực thu ròng tính ra sao",
+  "source": "metric_definitions.md",
+  "quote": "Tiền thu ròng bằng tiền đã thu trong kỳ trừ tiền hoàn theo ngày hoàn trong kỳ."
+ },
+ {
+  "question": "Chọn as_of sau cuối tháng ảnh hưởng như thế nào",
+  "source": "metric_definitions.md",
+  "quote": "Ngày chốt as_of sau cuối tháng chỉ kéo dài thời gian quan sát nhóm lead tạo trong kỳ."
+ },
+ {
+  "question": "Phân biệt hoàn tiền và điều chỉnh giảm",
+  "source": "metric_definitions.md",
+  "quote": "Phiếu điều chỉnh giảm làm giảm giá trị hóa đơn và VAT tương ứng."
+ },
+ {
+  "question": "Tiền khách trả dư được xử lý thế nào",
+  "source": "metric_definitions.md",
+  "quote": "Số dư có của khách là phần đã thu ròng vượt giá trị hóa đơn sau điều chỉnh."
+ },
+ {
+  "question": "Lead lost thiếu ngày mất xử lý thế nào",
+  "source": "metric_definitions.md",
+  "quote": "Lead lost thiếu ngày mất được xếp vào nhóm chưa rõ trạng thái lịch sử"
+ },
+ {
+  "question": "Bank Marketing tính tỷ lệ đăng ký như thế nào",
+  "source": "metric_definitions.md",
+  "quote": "Tỷ lệ đăng ký Bank Marketing bằng số quan sát có nhãn yes chia tổng quan sát trong nhóm."
+ },
+ {
+  "question": "Lead new nghĩa là gì",
+  "source": "glossary.md",
+  "quote": "lead mới ghi nhận, chưa được nhân viên kinh doanh đánh giá"
+ },
+ {
+  "question": "Cột owner của lead chứa gì",
+  "source": "glossary.md",
+  "quote": "Cột owner của lead"
+ },
+ {
+  "question": "Báo cáo tháng cần ghi phiên bản gì",
+  "source": "data_handling.md",
+  "quote": "ghi rõ phiên bản định nghĩa chỉ số"
+ },
+ {
+  "question": "crm-v1.0 áp dụng cho doanh nghiệp nào",
+  "source": "metric_definitions.md",
+  "quote": "crm-v1.0 áp dụng"
+ },
+ {
+  "question": "as_of giữa tháng giới hạn gì",
+  "source": "metric_definitions.md",
+  "quote": "Ngày chốt giữa tháng giới hạn"
+ },
+ {
+  "question": "Khi nào báo cáo quản trị được hiện tên khách hàng",
+  "source": "report_policy.md",
+  "quote": "Tên khách hàng trong báo cáo quản trị"
+ },
+ {
+  "question": "LLM có được suy đoán nguyên nhân kinh doanh không",
+  "source": "report_policy.md",
+  "quote": "thay đổi đơn vị tiền"
+ },
+ {
+  "question": "Điều kiện để hóa đơn bị quá hạn",
+  "source": "data_handling.md",
+  "quote": "Hóa đơn quá hạn là hóa đơn issued"
+ },
+ {
+  "question": "Lead lost có ý nghĩa gì",
+  "source": "glossary.md",
+  "quote": "Lead mất vẫn thuộc mẫu số"
+ },
+ {
+  "question": "Doanh nghiệp An Phú áp dụng phiên bản nào",
+  "source": "metric_definitions.md",
+  "quote": "crm-v1.0 áp dụng"
+ },
+ {
+  "question": "Chốt giữa tháng thì số liệu doanh số dừng ở ngày nào",
+  "source": "metric_definitions.md",
+  "quote": "Ngày chốt giữa tháng giới hạn"
+ }
+]
