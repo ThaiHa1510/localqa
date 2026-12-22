@@ -65,6 +65,44 @@ python3 accept_v1.py
 
 ---
 
+## R5 · 2026-12-22 · Đánh giá retriever V3 trên bộ câu độc lập
+
+**Ảnh chụp:** `r5-so-sanh-v3` (trước: `r4-train-ci-doc-lap`) · **Git:** commit "R5: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** phần "Còn mở" của R4, hướng (b) do người dùng chọn: đo retriever V3 (`rag/`, viết trong một phiên khác) trên cùng bộ câu độc lập R4, để quyết định retriever chính. Theo [roadmap.md](roadmap.md), V3 còn phải "kiểm chứng E5 và câu hỏi độc lập".
+
+**Thay đổi**
+- Thêm [compare_retrievers.py](../compare_retrievers.py): đưa cùng tập đoạn theo dòng cho V1 và V3, chấm bằng cùng `evaluate_rag.outcome`. Phía V3 dùng đúng logic `rag.service.ask` khi không có model. Không đo đường ống đầy đủ của V3 (ingest, khối 900 ký tự, quyền đọc), vì độ chi tiết khác sẽ làm phép so không công bằng.
+- Thêm `compare_retrievers.py` vào danh sách tệp `history.py` theo dõi, và vào bảng trong README.
+- Không sửa `research.py`, `rag/` hay dữ liệu.
+
+**Kiểm chứng**
+- Đã đọc `rag/retrieval.py`, `rag/encoding.py` và `rag/service.py` trước khi viết công cụ so sánh.
+- Chạy trên bộ độc lập R4 và trên tập hồi quy của hai kho, bằng `.venv-processor/bin/python` (cần numpy).
+- Máy **không có E5**: không có snapshot `multilingual-e5-small` nào trên đĩa, `sentence-transformers` chưa được cài.
+
+**Kết quả** (tìm đúng / trả nhầm / từ chối đúng)
+
+| Hệ thống | Độc lập `data/` | Độc lập `demo_business/rag/` | Hồi quy `data/` | Hồi quy `demo_business/rag/` |
+|---|---|---|---|---|
+| V1 + perceptron | 2/14 · 0 · 7/7 | 3/14 · 0 · 8/8 | 32/32 · 0 · 22/22 | 32/32 · 0 · 14/14 |
+| V3 keyword | 3/14 · 0 · 6/7 | 3/14 · 0 · 8/8 | 20/32 · 0 · 19/22 | 14/32 · 0 · 13/14 |
+| V3 semantic (CRM) | 0/14 · 0 · 7/7 | 4/14 · **6** · 4/8 | 0/32 · 0 · 22/22 | 11/32 · **11** · 11/14 |
+| V3 hybrid (CRM) | 3/14 · 0 · 6/7 | 5/14 · **5** · 4/8 | 20/32 · 0 · 19/22 | 20/32 · **4** · 10/14 |
+
+**Kết luận**
+- **Giữ V1 làm retriever chính cho hỏi đáp tài liệu.** V3 khi không có E5 không tốt hơn V1, và ở chế độ semantic/hybrid trên kho CRM thì kém an toàn hơn nhiều (5–11 câu trả nhầm, so với 0 của V1).
+- Bộ mã hóa `CRM` của V3 chỉ là bộ so khớp 19 khái niệm tài chính (`rag/concepts.json`). Nó hợp với mục đích ban đầu (tìm hóa đơn "trả chậm" theo "công nợ quá hạn" trong Processor V2), nhưng không thay được tìm kiếm ngữ nghĩa trên tài liệu chính sách.
+- Câu hỏi chính của R5, tức E5 có giải quyết được việc thiếu từ vựng (21/23 câu từ chối nhầm ở R4) hay không, **chưa được trả lời**.
+
+**Còn mở**
+- Đo V3 với E5: cần tải snapshot `multilingual-e5-small` (khoảng 470 MB) và cài `rag-requirements.txt` (kéo theo PyTorch) vào một môi trường Python 3.12 riêng. Sau đó chạy `compare_retrievers.py --e5 <thư mục>`, đo trên bộ R4 và trên một **lô độc lập mới**.
+- Nếu E5 cũng không cải thiện, quay lại hướng (a): bảng đồng nghĩa và từ mượn có người duyệt. `rag/concepts.json` là một điểm khởi đầu, nhưng phải đi qua cổng an toàn của V1.
+
+**Rollback:** `git revert` commit R5. Không ảnh hưởng hành vi ứng dụng, cũng không ảnh hưởng trọng số.
+
+---
+
 ## R4 · 2026-12-22 · Sửa thoái lui R2, cổng câu train, CI, agent đánh giá độc lập
 
 **Ảnh chụp:** `r4-train-ci-doc-lap` (trước: `r3-phu-dinh-ky`) · **Git:** commit "R4: …" trên `main`

@@ -45,6 +45,26 @@ Khi một chỉ số tệ đi, các dòng `✗ [mong đợi → nhận được]
 
 Bộ này cho thấy chất lượng thật **thấp hơn nhiều** so với các câu do chính người sửa code viết: các lô niêm phong R2 và R3 đạt 55–82%. Hệ thống vẫn an toàn (không trả nhầm, từ chối đúng mọi câu ngoài phạm vi), nhưng chỉ tìm đúng khoảng 18% câu có đáp án. 21 trên 23 câu bị từ chối nhầm vì dùng từ không có trong kho: từ mượn tiếng Anh (log, ticket, server, request, file, database, refund, bot) và khẩu ngữ (gấp, hôm, kéo, rớt). `accept_v1.py` chạy bộ này với `--fail-on-dangerous`: từ chối nhầm được chấp nhận, nhưng trả nhầm hay trả lời câu phải từ chối thì chặn.
 
+### So sánh retriever V1 và V3 (R5)
+
+[compare_retrievers.py](../compare_retrievers.py) đưa cùng một tập đoạn theo dòng cho hai retriever và chấm cả hai bằng `evaluate_rag.outcome`. V1 gồm `rank`, perceptron và audit. V3 dùng `rag.retrieval.retrieve` và logic quyết định của `rag.service.ask` (`use_sql`, `conflict`, `audit([1])`). Chế độ semantic/hybrid của V3 cần numpy, nên chạy bằng `.venv-processor/bin/python`.
+
+Bộ độc lập R4 (tìm đúng / trả nhầm / từ chối đúng / mâu thuẫn):
+
+| Hệ thống | `data/` | `demo_business/rag/` |
+|---|---|---|
+| V1 + perceptron | 2/14 · 0 · 7/7 · 0/3 | 3/14 · 0 · 8/8 |
+| V3 keyword | 3/14 · 0 · 6/7 · 1/3 | 3/14 · 0 · 8/8 |
+| V3 semantic (CRM) | 0/14 · 0 · 7/7 · 0/3 | 4/14 · **6** · 4/8 |
+| V3 hybrid (CRM) | 3/14 · 0 · 6/7 · 1/3 | 5/14 · **5** · 4/8 |
+
+Trên tập hồi quy (đã được chỉnh theo V1 nên thiên về V1), V1 đạt 32/32 và 32/32. V3 hybrid đạt 20/32 và 20/32, có 4 câu trả nhầm ở kho CRM.
+
+Cách đọc kết quả:
+- **Bộ mã hóa `CRM` không phải tìm kiếm ngữ nghĩa.** Nó chỉ nhận 19 khái niệm tài chính (`rag/concepts.json`), nên mọi câu có chữ "lead" đều khớp mọi dòng về lead với cosine 1. Ví dụ "Nhập nguồn lead là Zalo…" trả về dòng "lead new". Vì vậy **không dùng V3 semantic/hybrid với CRM làm retriever hỏi đáp chung**: trả nhầm là lỗi nặng nhất.
+- **V3 keyword ngang V1** trên câu độc lập (6/28 so với 5/28) nhưng từ chối kém hơn một câu: "Vì sao Sen ngừng gửi mã qua SMS" là câu có tiền đề sai mà V3 vẫn trả lời. Trên tập hồi quy, V3 keyword kém V1 rõ, vì không có bước học từ train.
+- **Giả thuyết chính chưa được kiểm:** tìm kiếm ngữ nghĩa thật (E5) có giải quyết được việc thiếu từ vựng hay không. Máy chưa có snapshot `multilingual-e5-small` và `sentence-transformers`. Khi có, chạy `compare_retrievers.py --e5 <thư mục>`.
+
 ### Khoảng trống đã biết
 
 `eval/rag_eval_gaps.json` (7 câu) và `demo_business/rag/eval_gaps.json` (8 câu) chứa các câu hệ thống còn trả lời sai. Từ R3, **không câu nào trong hai tệp này là trả nhầm**: tất cả là từ chối nhầm, hoặc báo mâu thuẫn nhầm ("Hóa đơn issued nghĩa là gì"). Hai tệp này **không** chạy trong `--strict` hay `accept_v1.py`, nhưng nên đo sau mỗi thay đổi và chuyển một câu sang tập chính khi nó đã đạt:

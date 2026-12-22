@@ -48,6 +48,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 | [research.py](research.py) | Xếp hạng đoạn (độ phủ từ khóa có trọng số IDF) và perceptron học từ mẫu |
 | [audit.py](audit.py) | Kiểm tra mã trích dẫn, phát hiện mâu thuẫn số liệu, cảnh báo nguồn chỉ nêu khả năng |
 | [evaluate_rag.py](evaluate_rag.py) | Đánh giá trên tập câu hỏi giữ riêng `eval/rag_eval.json` |
+| [compare_retrievers.py](compare_retrievers.py) | So sánh retriever V1 và V3 (`rag/`) trên cùng câu hỏi, cùng cách chấm |
 | [web_research.py](web_research.py) | Thu thập bằng chứng web công khai (tôn trọng robots.txt) để con người duyệt |
 | [data/](data/) | Kho tài liệu mặc định |
 | [train.json](train.json) | Mẫu hỏi đáp đã duyệt dùng để huấn luyện retriever |
