@@ -14,6 +14,7 @@ def run(*args):
 if __name__=='__main__':
     run('-m','unittest','-v','test_local')
     run('-m','unittest','discover','-s','demo_business','-v')
+    run('-m','unittest','-v','test_v4')
     # Câu đã dạy (gồm ví dụ README) phải trả đúng; tập gaps không được có câu trả nhầm.
     run('evaluate_rag.py','--strict','--train-recall')
     run('evaluate_rag.py','--eval-file','eval/rag_eval_gaps.json','--fail-on-dangerous')
@@ -42,4 +43,8 @@ if __name__=='__main__':
         run('lora/validate_dataset.py',p/'crm')
         run('demo_business/run_report.py','--db',db,'--month','2026-11','--json','--out',p/'nov.json')
         run('demo_business/run_report.py','--db',db,'--verify',p/'nov.json')
+        # V4: định tuyến sang công cụ có schema. Bộ dev phải đạt hết; bộ độc lập R10 không
+        # được có câu nguy hiểm (chạy sai công cụ/tham số, hoặc chạy khi phải hỏi lại/từ chối).
+        run('evaluate_tools.py','--db',db,'--eval-file','eval/tools_dev.json','--strict')
+        run('evaluate_tools.py','--db',db,'--eval-file','eval/tools_independent_r10.json','--fail-on-dangerous')
     print('PASS · V1 offline')

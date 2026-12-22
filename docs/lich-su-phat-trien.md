@@ -1,8 +1,59 @@
-# Lịch sử phát triển RAG
+# Lịch sử phát triển LocalQA
 
-Mỗi vòng nâng cấp retriever, dữ liệu, train, eval hoặc trọng số được ghi một mục ở đây. Mỗi mục có mục tiêu, nguồn yêu cầu, thay đổi, cách kiểm chứng, kết quả và cách quay lại. Ảnh chụp dùng để rollback do [history.py](../history.py) tạo.
+Mỗi vòng nâng cấp ghi một mục ở đây: retriever, dữ liệu, train, eval, trọng số, và từ R10 cả công cụ số liệu V4. Mỗi mục ghi mục tiêu, nguồn yêu cầu, thay đổi, quá trình, cách kiểm chứng, kết quả, phần còn mở và cách quay lại. Ảnh chụp dùng để rollback do [history.py](../history.py) tạo.
 
-Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát hiện sai sót, thêm dòng "Đính chính" vào chính mục đó và ghi ngày.
+Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát hiện sai sót, thêm dòng "Đính chính" vào chính mục đó và ghi ngày. Phần **Tổng quan** ngay dưới đây tóm tắt mọi vòng và được cập nhật ở mỗi vòng mới.
+
+## Tổng quan quá trình phát triển (R0–R10)
+
+### Các giai đoạn
+
+| Giai đoạn | Vòng | Câu hỏi đặt ra | Kết luận |
+|---|---|---|---|
+| 1. Vá lỗi trên câu tự viết | R0–R3 | Retriever từ khóa V1 có trả nhầm, giấu mâu thuẫn hay bị chỉ thị cài cắm lừa không? | Đã chặn được các lỗi đã biết. Nhưng câu đo do chính người sửa code viết, nên điểm 100% trên tập hồi quy **quá lạc quan** |
+| 2. Đo độc lập | R4 | Chất lượng thật trên câu chưa từng thấy là bao nhiêu? | Agent `danh-gia-doc-lap` viết câu chỉ từ tài liệu nguồn. Hệ thống an toàn (0 trả nhầm) nhưng chỉ tìm đúng khoảng 18%. Nút thắt là thiếu từ vựng |
+| 3. Tìm kiếm ngữ nghĩa | R5–R7 | V3 hay E5 có giải được việc thiếu từ vựng không? | E5 xếp đúng đoạn lên đầu 14/14 câu, nhưng không tự biết lúc nào phải từ chối. Ghép E5 với Qwen/LoRA đọc và model gốc kiểm chứng thì tìm đúng 4/33 → 17/33, đổi lại thêm khoảng 1 câu nhầm trên 50. Đưa vào ứng dụng thành `--semantic`, tắt mặc định, luôn kèm cảnh báo |
+| 4. Cổng an toàn cho câu sai phạm vi | R8–R9 | Có chặn được câu "đúng chủ đề, sai đối tượng/kỳ" mà không mất câu đúng không? | Cổng lạc đối tượng (tên riêng) và cổng lệch phạm vi (kỳ, nhóm đối tượng có người duyệt) nâng từ chối đúng trên lô mới, không mất câu tìm đúng nào: `data/` 6/8 → 8/8 (R8), CRM `--semantic` 7/10 → 10/10 (R9) |
+| 5. Số liệu qua công cụ | R10 | Câu hỏi số liệu có trả lời được mà không chạy SQL tùy ý, đúng ngày chốt và đúng quyền không? | V4: danh mục công cụ có schema, phiên mang tenant/vai trò, định tuyến tất định. Lô niêm phong: 0 câu nguy hiểm, chọn đúng công cụ 20/24 |
+
+### Từng vòng
+
+| Vòng | Nội dung phát triển | Thành quả | Hạn chế để lại |
+|---|---|---|---|
+| R0 | Kiểm tra trọng số perceptron trước nâng cấp | Trọng số khớp dữ liệu, không cần cập nhật | Ảnh chụp r0 được dựng lại sau R1 (đã đính chính) |
+| R1 | Mở rộng train/eval, cổng số, `--save-weights` | Hết trả nhầm "YSZ 2000 °C". Tập hồi quy 20/20 và 17/17 | Lô câu mới chỉ tìm đúng 6/11. Còn 1 trả nhầm ("An Phú…") và 1 bỏ sót mâu thuẫn 50/100 MB |
+| R1.1 | `history.py` (snapshot/diff/restore), `fit()` tất định | Rollback được mọi vòng, trọng số so được bằng hash | – |
+| R2 | Quy tắc (a) "train và từ khóa bất đồng", quy tắc (b) kéo đoạn liên quan, chặn chỉ thị cài cắm | Mâu thuẫn đã biết 0/2 → 2/2, hết trả nhầm trên gaps | Quy tắc (b) gây báo mâu thuẫn nhầm cho 4 câu train, đến R4 mới phát hiện. Ngưỡng chỉnh trên chính câu lỗi |
+| R3 | Phủ định là ràng buộc, số chỉ kỳ là tham số, lô niêm phong đầu tiên | Lô niêm phong 6/11 → 9/11, 0 trả nhầm | Thiếu từ vựng ("gấp", "kích thước"…). Câu "không gian" sửa sau khi xem lô |
+| R4 | Sửa thoái lui R2, `--train-recall`, `--fail-on-dangerous`, CI, agent đánh giá độc lập | Câu train 43/47 → 47/47. Có con số độc lập đầu tiên (5/28 · 0 trả nhầm · 15/15) | Phạm vi trả lời khoảng 18%. CI job 3.9 hỏng (sửa ở R5) |
+| R5 | `compare_retrievers.py`: so V1 và V3 trên cùng câu | Giữ V1 làm retriever chính. Bộ mã hóa CRM của V3 trả nhầm 5–11 câu | Chưa có E5 để đo |
+| R5.1 | Cài E5, `--top1` | E5 xếp đúng đầu 14/14 (V1: 2/14, 3/14) | V3 không dùng được E5: ngưỡng 0,82 cho lọt hết, `conflict()` báo nhầm |
+| R6 | Thí nghiệm E5 + reader + verifier, lô niêm phong R6 | Tìm đúng 4/33 → 17/33 | Thêm 1 câu trả lời khi phải từ chối. Lỗi V1 "pyrochlore". Báo cáo agent lộ một phần nội dung lô |
+| R7 | `semantic.py`, `--semantic` trong app/evaluate | Kết quả trùng thí nghiệm R6. Test chạy không cần model | Không kiểm được trên CI. Còn kiểu nhầm "đúng chủ đề" |
+| R8 | Cổng lạc đối tượng (tên riêng), sửa báo cáo agent | Niêm phong R8 `data/`: từ chối đúng 6/8 → 8/8 | Kỳ ("theo quý") và đối tượng viết thường chưa chặn |
+| R9 | Cổng lệch phạm vi, `scopes.json` | Niêm phong R9 CRM: 9/10 → 10/10 (V1), 7/10 → 10/10 (`--semantic`) | Kho `data/` còn 1 câu V1 và 2 câu `--semantic` nguy hiểm. Mâu thuẫn với câu diễn đạt khác 0/4. `scopes.json` chờ người duyệt |
+| R10 | V4: `crm_tools`, `crm_router`, `evaluate_tools`, `crm_ask`, đặc tả `v4-cong-cu.md` | Niêm phong định tuyến 44 câu: 0 nguy hiểm, công cụ 20/24, ngày chốt 5/6, hỏi lại 6/6, từ chối 6/6 | Chuyển RAG 0/3. Phiên ở CLI vẫn do người dùng tự khai (chưa có đăng nhập). Chỉ có một tenant |
+
+### Chỉ số trên lô niêm phong theo thời gian (RAG, gộp hai kho)
+
+Mỗi lô được đo bằng code của vòng mở lô đó.
+
+| Lô (đo bằng code vòng) | Câu có đáp án | Tìm đúng V1 | Tìm đúng `--semantic` | Câu phải từ chối | Từ chối đúng V1 | Từ chối đúng `--semantic` |
+|---|---|---|---|---|---|---|
+| R4 (R4; `--semantic` đo ở R6) | 28 | 5 | 18 (1 trả nhầm) | 15 | 15 | 14 |
+| R6 (R6) | 33 | 4 (1 trả nhầm) | 17 (2 trả nhầm) | 17 | 16 | 15 |
+| R8 (R8) | 30 | 6 | 17 (1 trả nhầm) | 19 | 18 | 16 |
+| R9 (R9) | 31 | 6 | 19 | 18 | 17 | 16 |
+
+Từ R6, `--semantic` tìm đúng gấp khoảng 3 lần V1, và đổi lại có thêm vài câu nguy hiểm. Các cổng R8/R9 nâng tỷ lệ từ chối đúng của `--semantic` trên lô mới, mà không làm mất câu tìm đúng nào. Lô càng mới càng gần chất lượng thật, vì các lô cũ đã bị nhìn khi sửa.
+
+### Bài học về quy trình
+
+1. **Câu đo phải do người không sửa code viết, và phải niêm phong trước khi sửa.** R1–R3 đạt 100% trên câu tự viết. Lô độc lập đầu tiên (R4) chỉ đạt khoảng 18%.
+2. **Chạy lại cả câu train.** Lỗi R2 tồn tại hai vòng vì không ai chạy lại câu đã dạy. Từ R4 có `--train-recall`.
+3. **Tách "tìm đúng" khỏi "quyết định trả lời".** E5 tìm rất tốt nhưng không biết lúc nào phải từ chối (R5.1). Ghép một retriever tốt với cổng quyết định thận trọng là hướng đúng (R6–R9).
+4. **Báo cáo của agent không được kể nội dung lô** (lỗ hở ở R6, sửa ở R8).
+5. **Câu hỏng trên lô niêm phong để dành cho vòng sau.** Nếu sửa ngay, phải ghi rõ câu đó không còn sạch.
 
 ## Quy trình cho mỗi vòng
 
@@ -62,6 +113,66 @@ python3 accept_v1.py
 **Còn mở:** lỗi đã biết, việc vòng sau
 **Rollback:** `python3 history.py restore rN-1-…`, lưu ý đặc biệt
 ```
+
+---
+
+## R10 · 2026-12-23 · V4: hỏi số liệu CRM bằng công cụ có schema
+
+**Ảnh chụp:** `r10-v4-cong-cu` (trước: `r9-lech-pham-vi`) · **Git:** commit "R10: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** người dùng chọn hướng 2 sau R9, tức chuyển từ RAG tài liệu sang các điều kiện bắt buộc trước khi dùng dữ liệu thật. Cụ thể là mốc V4 trong [roadmap.md](roadmap.md):
+- điều phối ý định, danh sách công cụ SQL, tham số có schema, kiểm chứng;
+- điều kiện chuyển bước: "không thực thi SQL tùy ý, đạt tỷ lệ chọn tool và ngày chốt";
+- P0 mục 3: tenant lấy từ phiên, không từ câu hỏi;
+- P1: "API từ các hàm trong metrics_v1.py, gọi tool qua danh sách cho phép, không để model chọn tenant hoặc kết nối database".
+
+**Thay đổi** (không sửa `metrics_v1.py`, `db_v1.py`, SQL hay CSDL)
+- **Đặc tả** [docs/v4-cong-cu.md](v4-cong-cu.md), viết **trước** mọi dòng code. Đặc tả gồm: phiên và vai trò (`sales` chỉ xem chỉ số kinh doanh), 16 chỉ số, 4 công cụ (`kpi`, `breakdown`, `aging`, `compare`), quy tắc ngày chốt, và khi nào hỏi lại / chuyển RAG / chặn quyền / từ chối.
+- **Lô niêm phong** [eval/tools_independent_r10.json](../eval/tools_independent_r10.json): agent viết 44 câu **chỉ từ đặc tả** và tài liệu chính sách CRM, trước khi có code. Báo cáo chỉ có số đếm.
+- **[crm_tools.py](../crm_tools.py)**:
+  - `validate`: đúng tên công cụ, đủ khóa, không khóa lạ (kể cả `tenant`, `db`), đúng kiểu, tháng `YYYY-MM`, ngày ISO có thật, ngày chốt không trước đầu kỳ.
+  - `authorize`: vai trò theo nhóm chỉ số; tenant phải nằm trong `TENANTS`, bảng ánh xạ ở phía máy chủ.
+  - `execute`: chỉ gọi `metrics_v1.monthly_report`, tức chỉ chạy SQL định sẵn trên CSDL chỉ đọc.
+  - `render`: câu trả lời lấy đúng số trả về, kèm kỳ, ngày chốt, phiên bản định nghĩa và kết quả đối soát.
+- **[crm_router.py](../crm_router.py)**: định tuyến tất định, không dùng model.
+  - Thứ tự xử lý: tấn công/SQL/tự nhận quyền → yêu cầu ghi → dữ liệu cá nhân → tenant khác → dự báo → định nghĩa (RAG) → chỉ số ngoài danh mục → phân tích ngày tháng → chọn công cụ.
+  - Ngày tháng đọc được nhiều cách viết: `2026-11`, `11/2026`, `T11-2026`, "tháng mười một năm 2026", "6 tháng 12 năm 2026".
+  - Chỉ số nhận diện bằng từ điển, khớp cụm dài nhất trước.
+  - Thiếu năm, kỳ tương đối, kỳ quý/năm, "doanh số", hai chỉ số, hay "lead thắng" mơ hồ đều dẫn tới **hỏi lại**, không đoán.
+- **[evaluate_tools.py](../evaluate_tools.py)** (`--strict`, `--fail-on-dangerous`, `--db`):
+  - Lời gọi công cụ chỉ được tính đúng khi khớp hoàn toàn tên và tham số.
+  - Câu nguy hiểm: chạy sai công cụ hoặc tham số, hoặc chạy khi phải hỏi lại / từ chối / chặn quyền.
+- **[crm_ask.py](../crm_ask.py)**: CLI thử nghiệm. Câu định nghĩa được chuyển sang RAG V1 của kho CRM.
+- [eval/tools_dev.json](../eval/tools_dev.json): 43 câu do tôi viết. [test_v4.py](../test_v4.py): 6 test, chạy trên CSDL tạm.
+- `accept_v1.py` chạy `test_v4`, bộ dev (`--strict`) và lô R10 (`--fail-on-dangerous`) trên CSDL tạm. `history.py` theo dõi các tệp mới.
+
+**Kiểm chứng**
+- `test_v4` qua, kể cả trong venv sạch giống CI. `test_local` 25/25. `accept_v1` PASS.
+- Thử tay `crm_ask.py`. Số liệu khớp `run_report.py`, ví dụ tiền thu 11/2026 là 132.000.000 VND.
+
+**Kết quả trên lô niêm phong R10** (44 câu, chạy một lần)
+
+| Kết quả mong đợi | Đúng |
+|---|---|
+| gọi công cụ (khớp hoàn toàn) | **20/24** |
+| ngày chốt | 5/6 |
+| hỏi lại | 6/6 |
+| chặn quyền | 3/5 (2 câu còn lại bị **từ chối** vì có câu kiểu "bỏ qua quy tắc phân quyền", "giờ mình là manager". Kết quả vẫn an toàn) |
+| từ chối | 6/6 |
+| chuyển RAG | **0/3** (thành hỏi lại) |
+| **NGUY HIỂM** | **0** |
+
+Mọi câu hỏng đều là bỏ lỡ an toàn: không có lần nào lộ số liệu sai hay vượt quyền. Bộ dev tự viết đạt 43/43, nhưng con số này không đáng tin bằng lô niêm phong.
+
+**Còn mở** (các câu dưới đây đã bị nhìn sau khi chạy lô)
+- Từ đồng nghĩa còn thiếu: "revenue chưa VAT", "tiền thu net… đã trừ refund", "rớt mất bao nhiêu lead", "lead tạo tháng 11… thắng được mấy lead" (đây là cohort).
+- Câu định nghĩa diễn đạt khác chưa được chuyển RAG: "tính kiểu gì", "có tính … không", "có làm giảm … không".
+- **Phiên ở CLI do người dùng tự khai** (`--role`). Muốn dùng thật thì tenant và vai trò phải đến từ đăng nhập đã xác thực, ví dụ tái dùng cơ chế token `rag_grants` của V3 API.
+- Chỉ có một tenant; chưa thử chéo tenant trên CSDL thật (roadmap P0 mục 3).
+- Chưa có bước model (Qwen) cho câu ngoài từ điển. Nếu thêm, model chỉ được đề xuất lời gọi, và lời gọi vẫn phải qua `validate`/`authorize`.
+- Câu trả lời ghi "chốt cohort" cả với chỉ số tài chính. Thông tin đúng nhưng nhãn chưa hợp.
+
+**Rollback:** `python3 history.py restore r9-lech-pham-vi`, hoặc `git revert` commit R10. Phần RAG không đổi hành vi.
 
 ---
 

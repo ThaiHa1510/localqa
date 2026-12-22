@@ -2,14 +2,20 @@
 
 **Cập nhật V3** · [Bản RAG chạy cục bộ](rag-v3.md) đã có tìm kiếm từ khóa và vector độc lập, RRF, trích nguồn qua Qwen, API chỉ đọc với khóa gắn tenant và vai trò, cùng bộ đo hồi quy. Tên bản phát hành và các mốc hạ tầng bên dưới được theo dõi riêng. Chuyển PostgreSQL, lịch sử sự kiện và phục hồi sau sự cố vẫn còn trong kế hoạch.
 
+**Cập nhật 2026-12-23 (R5–R10)**
+- **V3: phần kiểm chứng E5 và câu hỏi độc lập đã làm** (R5–R9). E5 xếp đúng đoạn lên đầu 14/14 câu độc lập. Nhưng đường `rag/` của V3 **chưa đạt**: ngưỡng 0,82 cho lọt gần hết đoạn, và `conflict()` báo mâu thuẫn nhầm.
+- Thay vào đó, E5 được dùng làm **đường dự phòng** cho retriever V1 (`app.py --semantic`, có cổng R8/R9). Trên lô niêm phong R9: tìm đúng 19/31 câu, so với 6/31 của V1.
+- **V4 đã bắt đầu** (R10): công cụ có schema, tenant lấy từ phiên. Xem [v4-cong-cu.md](v4-cong-cu.md).
+- Chi tiết từng vòng: [lich-su-phat-trien.md](lich-su-phat-trien.md).
+
 Mục tiêu là cho phép nhân viên hỏi bằng tiếng Việt, truy xuất chỉ số theo đúng quyền, kiểm tra và đối chiếu từng kết quả ngay trong hạ tầng của doanh nghiệp. Phạm vi V1 là thử nghiệm một công ty, chạy CLI. Ước lượng cho một kỹ sư toàn thời gian làm pilot và cần điều chỉnh sau khi khảo sát nguồn thật.
 
 | Mốc | Ước lượng ban đầu | Sản phẩm bàn giao | Điều kiện chuyển bước |
 |---|---|---|---|
 | V1 · Đã triển khai | 1–2 tuần | SQLite, quy tắc ngày chốt, đối soát, RAG nghiệp vụ, dữ liệu mở, tải thử | [Bộ nghiệm thu](nghiem-thu.md) chạy lại được |
 | V2 · Đã có API thử nghiệm | 2 tuần | Hoàn thiện PostgreSQL, migration, lịch sử sự kiện, phân quyền và chính sách lưu log | Hai doanh nghiệp thử nghiệm tách biệt, test quyền và phục hồi thành công |
-| V3 · Đã có bản cục bộ | 2 tuần | Đã có ingestion, duyệt, phiên bản, tìm kiếm và RRF. Còn kiểm chứng E5 và câu hỏi độc lập | Đủ Recall@5 và nguồn đúng phiên bản trên câu hỏi độc lập |
-| V4 | 2–3 tuần | Điều phối ý định, danh sách tool SQL, tham số có schema và kiểm chứng JSON | Không thực thi SQL tùy ý, đạt tỷ lệ chọn tool và ngày chốt |
+| V3 · Đã kiểm chứng E5, chưa đạt điều kiện | 2 tuần | Đã có ingestion, duyệt, phiên bản, tìm kiếm và RRF.<br>Đã đo E5 trên câu độc lập (R5.1): xếp đúng đầu 14/14. Đường `rag/` chưa đạt (ngưỡng 0,82, `conflict()` báo nhầm).<br>Đường thay thế là V1 + `--semantic` (R6–R9). Lô niêm phong R9: tìm đúng 19/31, từ chối đúng 16/18. Còn nhầm khi câu hỏi diễn đạt khác hẳn tài liệu, và chưa phát hiện được mâu thuẫn trong trường hợp đó | Đủ Recall@5 và nguồn đúng phiên bản trên câu hỏi độc lập. **Chưa đạt:** chưa đo Recall@5 và phiên bản nguồn trên lô niêm phong; vẫn còn câu nguy hiểm khi bật `--semantic` |
+| V4 · Đã bắt đầu (R10) | 2–3 tuần | Điều phối ý định, danh sách tool SQL, tham số có schema và kiểm chứng JSON.<br>Đã có: 4 công cụ, 16 chỉ số, `validate`/`authorize`, phiên tenant và vai trò, định tuyến tất định, `evaluate_tools.py`.<br>Lô niêm phong R10: 0 câu nguy hiểm, chọn đúng công cụ 20/24, ngày chốt 5/6.<br>Còn thiếu: phiên lấy từ đăng nhập, nhiều tenant, chuyển câu định nghĩa sang RAG (0/3) | Không thực thi SQL tùy ý (**đạt**: chỉ chạy SQL định sẵn). Đạt tỷ lệ chọn tool và ngày chốt (**chưa có ngưỡng**; hiện 83% và 5/6) |
 | V5 | 2–3 tuần | Đo Qwen gốc, thử adapter CRM, quản lý phiên bản và rollback | Chỉ chuyển adapter khi thắng benchmark và không tăng lỗi số, quyền hoặc từ chối |
 | V6 | 2–3 tuần | Giao diện, giám sát, kiểm thử tải đồng thời và triển khai pilot | Kiểm chứng mạng nội bộ, tốc độ, khôi phục và phê duyệt nghiệp vụ |
 
@@ -19,16 +25,16 @@ Mục tiêu là cho phép nhân viên hỏi bằng tiếng Việt, truy xuất c
 
 1. **Tài chính và backend** thống nhất tên KPI, kỳ ghi nhận, quy trình hủy và làm tròn. Đối chiếu ít nhất hai tháng đã khóa với sổ đã duyệt. Phân biệt giá trị hóa đơn, doanh thu kế toán, tiền thu và số dư.
 2. **Backend** chuyển trạng thái lead, đổi chủ sở hữu và void thành sự kiện có ngày hiệu lực. V1 khóa cả dòng, nên việc chốt tháng có thể cản cập nhật tương lai. Bảo đảm tái dựng được nợ và cohort tại mọi kỳ đã đóng.
-3. **Backend và bảo mật** lấy tenant từ phiên đăng nhập, lọc trước cả SQL và tìm tài liệu. Thử chéo tenant, vai trò, cache, export và log. Tài khoản báo cáo chỉ đọc. Giữ đường nhập web tách khỏi môi trường CRM.
+3. **Backend và bảo mật** lấy tenant từ phiên đăng nhập (V4 đã có `Session` và ánh xạ tenant phía máy chủ; CLI vẫn tự khai vai trò), lọc trước cả SQL và tìm tài liệu. Thử chéo tenant, vai trò, cache, export và log. Tài khoản báo cáo chỉ đọc. Giữ đường nhập web tách khỏi môi trường CRM.
 4. **Vận hành** tách dữ liệu, bản sao lưu và log. Mã hóa, thử phục hồi, chặn kết nối ra ngoài khi chạy nội bộ, không đẩy prompt hay adapter riêng lên dịch vụ ngoài. Xác nhận bằng quan sát lưu lượng trong môi trường thử.
-5. **QA** chạy accept_v1.py trên mỗi thay đổi. Sai một đồng ở ca đã duyệt, truy cập ngoài quyền hoặc dữ liệu sai nguồn đều chặn phát hành.
+5. **QA** chạy accept_v1.py trên mỗi thay đổi (đã có CI trên Python 3.10 và 3.12, gồm cả lô niêm phong đã mở và `evaluate_tools.py`). Sai một đồng ở ca đã duyệt, truy cập ngoài quyền hoặc dữ liệu sai nguồn đều chặn phát hành.
 
 ### P1 · Sau khi đã kiểm soát dữ liệu
 
 - Chuẩn hóa danh mục 30–50 chỉ số. Bắt đầu bằng lead mới, thắng cohort, deal theo ngày ký, hóa đơn thuần, tiền thu, nợ quá hạn. Mỗi chỉ số cần tên, đơn vị, khoảng thời gian, phiên bản, quyền và ví dụ đối chứng.
 - Tách bước kiểm tra toàn sổ ra khỏi đường truy vấn nóng. Dùng lưu vết dữ liệu đã kiểm tra, số dư đầu kỳ và phép cộng dồn theo ngày. So khớp với V1 trước khi dùng cache. Khóa cache phải chứa tenant, quyền, kỳ, as_of và phiên bản nguồn.
-- Xây bộ câu hỏi viết tay gồm phủ định, kỳ giao nhau, số giống nhau khác đơn vị, nguồn hết hiệu lực và tài liệu có chỉ thị lạ. Đo trước và sau thay đổi tìm kiếm.
-- Triển khai API từ các hàm trong metrics_v1.py. Bắt đầu với monthly_report và đối chiếu hai kỳ. Gọi tool qua danh sách cho phép. Không để model chọn tenant hoặc kết nối database.
+- Xây bộ câu hỏi viết tay gồm phủ định, kỳ giao nhau, số giống nhau khác đơn vị, nguồn hết hiệu lực và tài liệu có chỉ thị lạ. Đo trước và sau thay đổi tìm kiếm. **Gần xong:** đã có các lô niêm phong R3, R4, R6, R8, R9, R10, do agent `danh-gia-doc-lap` viết. Còn thiếu nhóm "nguồn hết hiệu lực".
+- Triển khai API từ các hàm trong metrics_v1.py. Bắt đầu với monthly_report và đối chiếu hai kỳ. Gọi tool qua danh sách cho phép. Không để model chọn tenant hoặc kết nối database. **Đã bắt đầu ở R10:** `crm_tools.py` với công cụ `kpi` và `compare`. Chưa có API HTTP.
 
 ### P2 · Chỉ làm sau khi có số đo
 
