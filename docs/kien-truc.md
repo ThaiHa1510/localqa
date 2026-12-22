@@ -58,6 +58,13 @@ Ba quy tắc bổ sung (từ R1 và R2):
   - Phần xử lý này nằm trong `research.terms`/`question_terms`, không sửa `processor.STOP`, vì `ingestion/` và `lora/` cũng dùng `processor.tokens`.
 - **Số chỉ kỳ.** Số đứng sau "tháng / quý / năm / kỳ" là tham số của câu hỏi, nên được bỏ khỏi bước khớp và khỏi cổng số. Nhưng nếu câu hỏi hỏi *giá trị* của kỳ ("bao nhiêu", "mấy", "số lượng") thì `rank` trả rỗng, vì số liệu chính thức lấy từ báo cáo SQL ([report_policy.md](../demo_business/rag/report_policy.md)). Ngoại lệ: dòng đứng đầu nêu một giá trị áp dụng cho mọi kỳ (`RECURRING`: "mỗi tháng", "hằng năm"…), ví dụ "99,9% mỗi tháng".
 - **Train và từ khóa bất đồng thì từ chối.** Xảy ra khi đoạn thắng chỉ khớp bằng từ khóa (`learned < LEARNED_MATCH`), trong khi một đoạn bị cổng chặn lại được train chỉ tới (`learned ≥ LEARNED_MATCH`) và có tổng điểm cao hơn. Quy tắc không áp dụng khi đoạn thắng tự khớp gần đủ câu hỏi (`coverage ≥ FULL_COVERAGE`, 0,9). Khi áp dụng, `rank` trả về rỗng, vì trích đoạn khớp từ khóa nhiều khả năng là trả nhầm. Kiểm thử: `test_gated_training_target_beats_keyword_match`.
+- **Lạc đối tượng (R8).** Câu hỏi nhắc một **tên** mà kho biết, nhưng đoạn đứng đầu không có tên đó, thì `rank` trả rỗng.
+  - "Tên" (`names`) là từ từng được viết hoa ở giữa câu trong kho, dài hơn 1 ký tự, và là từ chủ đề (df ≤ `max(3, COMMON_SHARE × N)`). Ví dụ: gói "Cơ bản", "Doanh nghiệp", "Pyrochlore", "An Phú". Động từ như "tính" không bao giờ viết hoa giữa câu, dù hiếm trong kho nhỏ.
+  - Ngoại lệ: train đã gán trọng số dương cho tên đó ở chính đoạn này.
+  - Ví dụ: "Lớp phủ pyrochlore … bao nhiêu W/m·K" không được trả bằng dòng PS/HYSZ.
+  - Từ mượn như "backup" hay "ticket" **không** bị chặn, vì kho không có chúng. Đó là thiếu từ vựng, không phải lạc đối tượng.
+  - `object_refused` báo khi `rank` từ chối chỉ vì cổng này. Khi đó `semantic.Fallback` cũng không trả lời.
+  - Kiểm thử: `test_known_name_missing_from_passage_refuses`, `test_fallback_respects_object_refusal`.
 - **Kéo đoạn liên quan vào audit.** Khi phần nội dung của đoạn đứng đầu có số, một đoạn khác được nối vào cuối danh sách, dù không qua cổng xếp hạng, nếu thỏa đủ bốn điều kiện:
   1. qua cổng số và phủ định,
   2. phần nội dung có số,
@@ -113,6 +120,7 @@ Audit so trên *mọi* ứng viên chứ không chỉ đoạn model chọn. Lý 
 | coverage `0,6`, `LEARNED_MATCH` 0,85 | research.py | | Khó khớp hơn. `LEARNED_MATCH` cũng là ngưỡng để coi train "chỉ tới" một đoạn bị chặn |
 | `RELATED_OVERLAP` | research.py | 0,4 | Ít đoạn bị kéo vào audit, dễ bỏ sót mâu thuẫn hơn. Giảm thì báo mâu thuẫn nhầm nhiều hơn. Mới có một cặp mâu thuẫn thật để hiệu chỉnh |
 | `COMMON_SHARE` | research.py | 0,3 (tối thiểu 3 đoạn) | Nhiều từ được tính là "chủ đề" hơn, nên tiền tố chung dễ làm các đoạn trông liên quan |
+| `names`, `SENTENCE_START` | research.py | | Coi thêm từ là tên thì chặn thêm câu lạc đối tượng, nhưng dễ chặn nhầm câu dùng từ đó theo nghĩa khác ("cơ" trong "động cơ" và gói "Cơ bản") |
 | `FULL_COVERAGE` | research.py | 0,9 | Quy tắc "train và từ khóa bất đồng" áp dụng cho nhiều câu hơn, từ chối nhiều hơn |
 | `PERIOD`, `VALUE`, `NOT_NEGATION` | research.py | | Mở rộng `PERIOD` thì thêm loại số được coi là tham số. Mở rộng `VALUE` thì từ chối nhiều câu hỏi giá trị theo kỳ hơn |
 | `INSTRUCTION` | audit.py | | Thêm mẫu thì chặn được nhiều dạng chỉ thị cài cắm hơn, nhưng có thể chặn nhầm câu chính sách hợp lệ |

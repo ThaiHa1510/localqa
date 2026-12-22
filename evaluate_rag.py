@@ -50,7 +50,7 @@ def run(items, docs, weights, model=None, fallback=None):
         stats['total'] += 1
         hits = rank(item['question'], docs, weights)
         if not hits and fallback:
-            text = fallback.answer(item['question'], docs)
+            text = fallback.answer(item['question'], docs, weights)
         else:
             text = audit(select(item['question'], hits, docs, model), hits, docs, docs)
         got = outcome(text)

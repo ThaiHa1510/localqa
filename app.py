@@ -57,7 +57,7 @@ def main():
         hits = rank(q,docs,weights)
         current = read_docs(folder)
         if not hits and fallback and current == docs:
-            print(fallback.answer(q,docs))
+            print(fallback.answer(q,docs,weights))
         else:
             ids = select(q,hits,docs,args.model)
             print(audit(ids,hits,docs,current))

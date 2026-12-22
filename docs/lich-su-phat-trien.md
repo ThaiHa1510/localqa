@@ -65,6 +65,57 @@ python3 accept_v1.py
 
 ---
 
+## R8 · 2026-12-23 · Cổng "lạc đối tượng" cho V1
+
+**Ảnh chụp:** `r8-lac-doi-tuong` (trước: `r7-semantic`) · **Git:** commit "R8: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** người dùng yêu cầu "làm tiếp vòng R8". Tôi chọn các mục nguy hiểm nhất trong phần "Còn mở" của R6/R7:
+1. Lỗi V1 trả nhầm câu "pyrochlore" ở đường mặc định.
+2. Kiểu nhầm "đúng chủ đề, sai đối tượng".
+3. Đưa các bộ độc lập vào `accept_v1`.
+
+**Thay đổi**
+- Agent `danh-gia-doc-lap`: báo cáo cuối **không** được nêu nội dung câu, quote, số dòng hay đối tượng (lỗ hở ở R6). Lời giao việc cũng nhắc lại yêu cầu này. Cả hai báo cáo R8 đều chỉ có số đếm.
+- Lô niêm phong mới, viết **trước** khi sửa code:
+  - [eval/independent_r8.json](../eval/independent_r8.json): 26 câu (15 trả lời, 8 từ chối, 3 mâu thuẫn).
+  - [demo_business/rag/eval_independent_r8.json](../demo_business/rag/eval_independent_r8.json): 26 câu (15 trả lời, 11 từ chối).
+  - Đã kiểm máy móc: mọi `quote` nằm trong đúng một dòng.
+- `research.py`: thêm `names`, `off_object`, `object_refused`, và tham số `rank(…, object_gate=True)`. Xem [kien-truc.md](kien-truc.md), mục "Lạc đối tượng".
+- `semantic.Fallback.answer(q, docs, weights)`: nếu `object_refused` thì từ chối mà không gọi model. `app.py` và `evaluate_rag.py` truyền `weights` vào.
+- `test_local.py`: 24 test.
+  - Thêm `test_known_name_missing_from_passage_refuses` và `test_fallback_respects_object_refusal`.
+  - `test_gated_training_target_beats_keyword_match` nay kiểm quy tắc (a) với `object_gate=False`. Khi chưa học, câu "An Phú dùng phiên bản…" giờ bị từ chối, vì dòng 'b' không nhắc An Phú. Chính chú thích của test gọi việc trích 'b' là "câu trả lời sai đầy tự tin".
+- `accept_v1.py`: thêm `independent_r6` (hai kho) và `independent_r8` (`data/`) với `--fail-on-dangerous`.
+
+**Chọn quy tắc trên dev** (train, hồi quy, gaps, R4, R6; chưa mở R8):
+- Bản đầu chỉ dùng độ hiếm (df ≤ 1–4 đoạn). Bản này chặn được câu pyrochlore nhưng **giết 7–19 câu đúng**, vì trong kho nhỏ các động từ "tính", "gửi", "coi" cũng hiếm.
+- Thêm điều kiện "viết hoa giữa câu" thì chặn được câu pyrochlore và không mất câu đúng nào (158/158), ở mọi ngưỡng df từ 0,1 đến 0,5 × N.
+- Thử áp cùng cổng, hoặc cổng chỉ dùng độ hiếm, lên các câu trả lời của bước dự phòng: **không bắt được câu nhầm nào**, lại chặn 3 câu đúng (cổng tên: "thành phố", "động cơ") hoặc hơn 20 câu đúng (cổng độ hiếm). Vì vậy bước dự phòng giữ nguyên quy tắc R6. Chỉ thêm điều kiện "không ghi đè lần từ chối vì lạc đối tượng".
+
+**Kết quả trên dev:** V1 không thoái lui.
+- Hồi quy: 32/32 · 22/22 · 5/5 và 32/32 · 14/14. Train recall: 47/47, 37/37.
+- R6 `data/`: từ chối đúng 7/8 → **8/8**.
+
+**Kết quả trên lô niêm phong R8** (chạy một lần; R7 chạy trong git worktree tại `710b8ba`):
+
+| | R7 | R8 |
+|---|---|---|
+| `data/` V1 | 5/15 · từ chối đúng 6/8 · mâu thuẫn 0/3 | 5/15 · từ chối đúng **8/8** · 0/3 |
+| `data/` `--semantic` | 10/15 · 6/8 · 0/3 | 10/15 · **8/8** · 0/3 |
+| CRM V1 | 1/15 · 10/11 | 1/15 · 10/11 |
+| CRM `--semantic` | 7/15 · 1 trả nhầm · 8/11 | 7/15 · 1 trả nhầm · 8/11 |
+
+Cổng mới chặn 2 câu trả nhầm mới ở `data/`, đều đúng kiểu nó nhắm tới: gói Cơ bản / PDF, và pyrochlore. Không mất câu đúng nào.
+
+**Còn mở** (các câu dưới đây đã bị nhìn sau khi chạy lô)
+- V1 CRM: "Tỷ lệ thắng cohort theo quý thì mặc định chốt vào ngày nào" được trả bằng định nghĩa cohort. Kỳ "quý" không phải tên riêng nên cổng không bắt. Vì câu này mà bộ R8 CRM **chưa** vào `accept_v1`. Hướng sửa: coi từ chỉ kỳ (tháng/quý/năm) trong câu hỏi như một ràng buộc khi đoạn nêu kỳ khác.
+- `--semantic` CRM vẫn còn 1 câu trả nhầm và 3 câu trả lời khi phải từ chối. Ví dụ: "Import CSV khách hàng…" nhận về dòng về import CSV **lead**; "Báo cáo gửi đối tác bên ngoài…" nhận về dòng về báo cáo **quản trị**. Cả hai là đối tượng viết thường ("khách hàng" và "lead"), cổng tên không thấy. Cần một danh sách đối tượng của miền có người duyệt (lead, khách hàng, hóa đơn, báo cáo quản trị…), hoặc một bước kiểm chứng tốt hơn.
+- Mâu thuẫn: 0/3 trên R8 `data/`, cả ở V1 lẫn `--semantic`, vì các câu diễn đạt khác không qua `MIN_EXPLAINED`. Đây là việc riêng cho một vòng sau.
+
+**Rollback:** `python3 history.py restore r7-semantic`, hoặc `git revert` commit R8.
+
+---
+
 ## R7 · 2026-12-23 · Đưa dự phòng ngữ nghĩa vào ứng dụng (`--semantic`)
 
 **Ảnh chụp:** `r7-semantic` (trước: `r6-e5-du-phong`) · **Git:** commit "R7: …" trên `main`

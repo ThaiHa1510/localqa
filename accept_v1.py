@@ -24,6 +24,11 @@ if __name__=='__main__':
     # được --strict, nhưng không được có câu trả nhầm hay trả lời câu phải từ chối.
     run('evaluate_rag.py','--eval-file','eval/independent_r4.json','--fail-on-dangerous')
     run('evaluate_rag.py',*biz,'--eval-file','demo_business/rag/eval_independent_r4.json','--fail-on-dangerous')
+    run('evaluate_rag.py','--eval-file','eval/independent_r6.json','--fail-on-dangerous')
+    run('evaluate_rag.py',*biz,'--eval-file','demo_business/rag/eval_independent_r6.json','--fail-on-dangerous')
+    run('evaluate_rag.py','--eval-file','eval/independent_r8.json','--fail-on-dangerous')
+    # demo_business/rag/eval_independent_r8.json chưa vào đây: còn 1 câu V1 trả lời khi phải
+    # từ chối ("… cohort theo quý …"), xem docs/lich-su-phat-trien.md mục R8.
     with tempfile.TemporaryDirectory() as tmp:
         p=Path(tmp)
         db=p/'demo.db'

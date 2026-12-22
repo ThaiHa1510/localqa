@@ -41,7 +41,9 @@ class Tests(unittest.TestCase):
            'b':('h.md',1,'Báo cáo tháng ghi rõ phiên bản định nghĩa chỉ số đang dùng'),
            'c':('x.md',1,'Sen lưu bản sao lưu 30 ngày'),'e':('y.md',1,'Lead mới là bản ghi tạo trong tháng')}
         q='An Phú dùng phiên bản định nghĩa chỉ số nào'
-        self.assertEqual(rank(q,d,{}),['b'])
+        self.assertEqual(rank(q,d,{},object_gate=False),['b'])
+        # R8: 'b' never mentions An Phú, a name the corpus knows, so it is refused untrained too.
+        self.assertFalse(rank(q,d,{}))
         w=fit(d,[dict(question='Doanh nghiệp An Phú áp dụng phiên bản nào',source='m.md',quote='crm-v1.0')])
         self.assertFalse(rank(q,d,w))
         # ...but a winner that covers every word of the question keeps its answer.
@@ -49,6 +51,20 @@ class Tests(unittest.TestCase):
            'q':('g.md',3,'Trạng thái lead qualified nghĩa là lead đã được xác nhận có nhu cầu'),**d}
         wq=fit(g,[dict(question='Lead new nghĩa là gì',source='g.md',quote='lead mới ghi nhận')]*3)
         self.assertEqual(rank('Lead qualified nghĩa là gì',g,wq)[0],'q')
+    def test_known_name_missing_from_passage_refuses(self):
+        # R6 sealed: "pyrochlore" is a name the corpus knows (capitalised mid-sentence),
+        # the PS/HYSZ line does not mention it, so quoting that line answers another object.
+        d={'p':('c.md',1,'Báo cáo về vật liệu Pyrochlore cho lớp phủ chắn nhiệt'),
+           'h':('c.md',3,'Lớp phủ PS/HYSZ có độ dẫn nhiệt 0,893 W/m·K'),
+           'x':('x.md',1,'Sen lưu bản sao lưu 30 ngày'),'y':('y.md',1,'Sen hỗ trợ nhập tệp CSV')}
+        self.assertEqual(rank('Lớp phủ HYSZ dẫn nhiệt bao nhiêu W/m·K',d,{})[0],'h')
+        self.assertFalse(rank('Lớp phủ pyrochlore dẫn nhiệt bao nhiêu W/m·K',d,{}))
+        from research import object_refused,names
+        self.assertTrue(object_refused('Lớp phủ pyrochlore dẫn nhiệt bao nhiêu W/m·K',d,{}))
+        self.assertNotIn('lớp',names(d))          # capitalised only at sentence start
+        # Training can tie the name to the passage: then it is no longer "another object".
+        w=fit(d,[dict(question='Lớp phủ pyrochlore dẫn nhiệt bao nhiêu',source='c.md',quote='0,893')])
+        self.assertEqual(rank('Lớp phủ pyrochlore dẫn nhiệt bao nhiêu W/m·K',d,w)[0],'h')
     def test_paraphrase_cannot_hide_conflict(self):
         d={'a':('h.md',1,'Sổ tay 1.4 giới hạn dung lượng tệp tải lên tối đa 50 MB mỗi tệp'),
            'b':('c.md',1,'Bản 2.0 tăng giới hạn dung lượng tệp tải lên lên 100 MB mỗi tệp'),
@@ -165,11 +181,19 @@ class SemanticFallback(unittest.TestCase):
         text=self.fb().answer('Sen lưu bản sao lưu backup mấy hôm',d)
         self.assertTrue(text.startswith('Các đoạn có số liệu khác nhau'))
 
+    def test_fallback_respects_object_refusal(self):
+        import semantic
+        q='Backup giữ mấy hôm'
+        with patch('semantic.object_refused',return_value=True) as ref:
+            self.assertIn('[h.md:1]',self.fb().answer(q,self.d))       # không có trọng số: không kiểm
+            ref.assert_not_called()
+            self.assertEqual(self.fb().answer(q,self.d,{}),'Chưa đủ bằng chứng.')
+            self.assertEqual(self.seen,[])                              # model không được gọi
     def test_fallback_only_runs_when_rank_is_empty(self):
         from evaluate_rag import run
         class Only:
             calls=[]
-            def answer(self,q,docs):
+            def answer(self,q,docs,weights=None):
                 self.calls.append(q)
                 return 'Chưa đủ bằng chứng.'
         f=Only()

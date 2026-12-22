@@ -45,6 +45,15 @@ Khi một chỉ số tệ đi, các dòng `✗ [mong đợi → nhận được]
 
 Bộ này cho thấy chất lượng thật **thấp hơn nhiều** so với các câu do chính người sửa code viết: các lô niêm phong R2 và R3 đạt 55–82%. Hệ thống vẫn an toàn (không trả nhầm, từ chối đúng mọi câu ngoài phạm vi), nhưng chỉ tìm đúng khoảng 18% câu có đáp án. 21 trên 23 câu bị từ chối nhầm vì dùng từ không có trong kho: từ mượn tiếng Anh (log, ticket, server, request, file, database, refund, bot) và khẩu ngữ (gấp, hôm, kéo, rớt). `accept_v1.py` chạy bộ này với `--fail-on-dangerous`: từ chối nhầm được chấp nhận, nhưng trả nhầm hay trả lời câu phải từ chối thì chặn.
 
+Các lô sau (V1 từ R8, không `--semantic`; tìm đúng / từ chối đúng / mâu thuẫn):
+
+| Lô | `data/` | `demo_business/rag/` | Trong `accept_v1` |
+|---|---|---|---|
+| R6 (52 câu, đã mở) | 3/16 · 8/8 · 0/2 | 1/17 · 9/9 | cả hai |
+| R8 (52 câu, mở ở R8) | 5/15 · 8/8 · 0/3 | 1/15 · **10/11** | chỉ `data/` |
+
+Bộ R8 CRM còn 1 câu V1 trả lời khi phải từ chối ("… cohort theo quý …"), nên chưa vào `accept_v1`. Với `--semantic`, tìm đúng tăng lên 10/15 và 7/15. Xem lich-su-phat-trien.md, mục R8.
+
 ### So sánh retriever V1 và V3 (R5)
 
 [compare_retrievers.py](../compare_retrievers.py) đưa cùng một tập đoạn theo dòng cho hai retriever và chấm cả hai bằng `evaluate_rag.outcome`. V1 gồm `rank`, perceptron và audit. V3 dùng `rag.retrieval.retrieve` và logic quyết định của `rag.service.ask` (`use_sql`, `conflict`, `audit([1])`). Chế độ semantic/hybrid của V3 cần numpy, nên chạy bằng `.venv-processor/bin/python`.

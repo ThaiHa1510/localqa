@@ -54,4 +54,6 @@ Ghi một mảng JSON vào đường dẫn được giao. Mỗi phần tử có 
 
 ## Báo cáo cuối
 
-Trả về: đường dẫn tệp đã ghi, số câu theo từng nhóm, những dòng nguồn mơ hồ (ví dụ một câu có thể khớp hai dòng), và xác nhận bạn đã không đọc tệp nào trong danh sách cấm.
+Trả về: đường dẫn tệp đã ghi, số câu theo từng nhóm, **số** câu có dòng nguồn mơ hồ (ví dụ một câu có thể khớp hai dòng), và xác nhận bạn đã không đọc tệp nào trong danh sách cấm.
+
+**Không** đưa vào báo cáo nội dung câu hỏi, cụm `quote`, số dòng, tên đối tượng hay chủ đề của từng câu. Người gọi là người sửa hệ thống: nếu đọc được những thứ đó trước khi chạy lô, lô không còn niêm phong. Mọi chi tiết, kể cả ghi chú về câu mơ hồ, chỉ ghi vào trường `why` trong tệp.

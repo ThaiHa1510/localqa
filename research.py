@@ -107,6 +107,8 @@ COMMON_SHARE = 0.3
 LEARNED_MATCH = 0.85
 # Coverage from which the winner counts as matching the whole question on its own words.
 FULL_COVERAGE = 0.9
+NAME_WORD = re.compile(r'[^\W\d_][\w/-]*')
+SENTENCE_START = '.!?:“"('
 # External sources carry their citation at the start of the line (docs/du-lieu.md):
 # "Nguồn NASA NTRS, 1984, “Tiêu đề”, https://... . Nội dung." The citation's words,
 # years and URL digits are shared by every line from that report, so the conflict
@@ -116,7 +118,36 @@ CITATION = re.compile(r'^\s*(dữ liệu giả lập\.\s*)?nguồn\b.*?https?://
 def claim(s):
     return CITATION.sub('', s)
 
-def rank(q,docs,weights):
+def names(docs):
+    """Terms written with a capital letter mid-sentence somewhere in the corpus: plan,
+    material and product names ("gói Cơ bản", "Pyrochlore", "YSZ"). A verb like "tính" is
+    never capitalised mid-sentence, however rare it is in a small corpus."""
+    out = set()
+    for _,_,s in docs.values():
+        for m in NAME_WORD.finditer(s):
+            before = s[:m.start()].rstrip()
+            if m.group()[0].isupper() and before and before[-1] not in SENTENCE_START:
+                out |= {t for t in terms(m.group()) if len(t) > 1}
+    return out
+
+def off_object(q, key, docs, weights):
+    """Names the question asks about that the corpus knows but this passage does not
+    mention, and that training did not tie to it. "Lớp phủ pyrochlore … bao nhiêu W/m·K"
+    must not be answered with the PS/HYSZ line: the corpus knows pyrochlore, the line
+    does not mention it, so the line answers a question about a different object."""
+    words, learned, df = terms(docs[key][2]), weights.get(key, {}), doc_freq(docs)
+    rare = max(3, COMMON_SHARE*len(docs))
+    known = names(docs)
+    return sorted(t for t in features(q) if t not in words and t in known
+                  and learned.get(t, 0) <= 0 and df.get(t, 0) <= rare)
+
+def object_refused(q, docs, weights):
+    """True when rank refuses only because of the off-object gate. A fallback (semantic.py)
+    must not answer such a question: the refusal has a positive reason."""
+    hits = rank(q, docs, weights, object_gate=False)
+    return bool(hits) and bool(off_object(q, hits[0], docs, weights))
+
+def rank(q,docs,weights,object_gate=True):
     x = features(q)
     if not x:
         return []
@@ -157,6 +188,8 @@ def rank(q,docs,weights):
     # ...but keep any passage the keywords alone match about as well as the best one,
     # so training can never hide a source that contradicts the top answer.
     keep = [k for s,c,k,_ in hits if s >= best*RELATIVE_CUTOFF or c >= best_cov*RELATIVE_CUTOFF]
+    if object_gate and off_object(q, keep[0], docs, weights):
+        return []
     return related(x, keep, docs, eligible)
 
 
