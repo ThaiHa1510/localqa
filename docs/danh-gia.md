@@ -25,23 +25,25 @@ python3 evaluate_rag.py --strict --save-weights   # đạt thì ghi .localqa_wei
 
 Khi một chỉ số tệ đi, các dòng `✗ [mong đợi → nhận được]` cho biết câu nào và hệ thống đã trả gì.
 
-### Kết quả hiện tại (2026-12-22, R3)
+### Kết quả hiện tại (2026-12-22, R4)
 
-Tập hồi quy, chạy kèm `--strict`:
+**Tập hồi quy và câu train**, chạy với `--strict --train-recall`:
 
-| Kho | Tìm đúng | Trả nhầm | Từ chối nhầm | Từ chối đúng | Mâu thuẫn |
+| Kho | Tìm đúng | Trả nhầm | Từ chối đúng | Mâu thuẫn | Câu train trả đúng |
 |---|---|---|---|---|---|
-| `data/` (24 đoạn, 47 mẫu, 59 câu) | **32/32** | 0/32 | 0/32 | **22/22** | **5/5** |
-| `demo_business/rag/` (35 đoạn, 37 mẫu, 46 câu) | **32/32** | 0/32 | 0/32 | **14/14** | – |
+| `data/` (24 đoạn, 47 mẫu, 59 câu) | **32/32** | 0 | **22/22** | **5/5** | **47/47** |
+| `demo_business/rag/` (35 đoạn, 37 mẫu, 46 câu) | **32/32** | 0 | **14/14** | – | **37/37** |
 
-Các câu đánh giá có thể mang trường `category` (phủ định, khác đơn vị, nguồn hết hiệu lực, kỳ giao nhau) để lọc theo nhóm. Lịch sử từng vòng, cách đo và lý do thay đổi xem trong [lich-su-phat-trien.md](lich-su-phat-trien.md).
+`--train-recall` có từ R4. Câu train là những câu hệ thống đã được dạy, kể cả các ví dụ trong README. Nếu một câu train trả sai thì đó là thoái lui rõ nhất. R2 và R3 đã làm 4 câu train bị báo mâu thuẫn nhầm mà bộ đo không phát hiện.
 
-**Đo khách quan R3.** Lô 18 câu được viết và niêm phong *trước khi* sửa code, chỉ chạy một lần ở cuối vòng:
+**Bộ câu độc lập** `eval/independent_r4.json` (24 câu) và `demo_business/rag/eval_independent_r4.json` (22 câu) do agent [danh-gia-doc-lap](../.claude/agents/danh-gia-doc-lap.md) viết. Agent chỉ đọc tài liệu nguồn, không xem code, train hay eval.
 
-| Code | Tìm đúng | Trả nhầm | Từ chối đúng | Mâu thuẫn |
+| Kho | Tìm đúng | Trả nhầm | Từ chối đúng | Mâu thuẫn |
 |---|---|---|---|---|
-| R2 | 6/11 | 0 | 5/6 | 1/1 |
-| R3 | 9/11 | 0 | 5/6 | 1/1 |
+| `data/` | 2/14 | 0 | 7/7 | 0/3 |
+| `demo_business/rag/` | 3/14 | 0 | 8/8 | – |
+
+Bộ này cho thấy chất lượng thật **thấp hơn nhiều** so với các câu do chính người sửa code viết: các lô niêm phong R2 và R3 đạt 55–82%. Hệ thống vẫn an toàn (không trả nhầm, từ chối đúng mọi câu ngoài phạm vi), nhưng chỉ tìm đúng khoảng 18% câu có đáp án. 21 trên 23 câu bị từ chối nhầm vì dùng từ không có trong kho: từ mượn tiếng Anh (log, ticket, server, request, file, database, refund, bot) và khẩu ngữ (gấp, hôm, kéo, rớt). `accept_v1.py` chạy bộ này với `--fail-on-dangerous`: từ chối nhầm được chấp nhận, nhưng trả nhầm hay trả lời câu phải từ chối thì chặn.
 
 ### Khoảng trống đã biết
 

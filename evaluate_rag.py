@@ -12,6 +12,8 @@ Chạy:
   python3 evaluate_rag.py --data-dir demo_business/rag \
       --train-file demo_business/rag/train.json --eval-file demo_business/rag/eval.json
   python3 evaluate_rag.py --strict --save-weights   # đo rồi ghi .localqa_weights.json
+  python3 evaluate_rag.py --strict --train-recall    # thêm: câu đã dạy phải trả đúng
+  python3 evaluate_rag.py --eval-file eval/rag_eval_gaps.json --fail-on-dangerous
 """
 import argparse, json
 from pathlib import Path
@@ -90,6 +92,12 @@ def main():
     parser.add_argument('--save-weights', nargs='?', const=True, type=Path, metavar='PATH',
                         help='Ghi trọng số vừa huấn luyện (mặc định .localqa_weights.json '
                              'trong data-dir). Với --strict, chỉ ghi khi không còn câu sai.')
+    parser.add_argument('--train-recall', action='store_true',
+                        help='Chạy cả các câu trong train-file: câu đã dạy mà trả sai là thoái lui. '
+                             'Với --strict, câu train sai cũng làm thoát mã 1.')
+    parser.add_argument('--fail-on-dangerous', action='store_true',
+                        help='Thoát mã 1 nếu có câu trả nhầm dòng hoặc trả lời câu cần từ chối/báo '
+                             'mâu thuẫn. Dùng cho tập gaps: từ chối nhầm vẫn được chấp nhận.')
     args = parser.parse_args()
     docs = read_docs(args.data_dir.resolve())
     items = json.loads(args.eval_file.read_text(encoding='utf-8'))
@@ -102,7 +110,17 @@ def main():
     weights = fit(docs, train)
     stats, failures = run(items, docs, weights, args.model)
     report('Sau huấn luyện (perceptron)', stats, failures)
-    if args.strict and failures:
+    bad = bool(failures)
+    if args.train_recall:
+        train_stats, train_failures = run(train, docs, weights, args.model)
+        report('Câu huấn luyện (đã dạy, phải trả đúng)', train_stats, train_failures)
+        bad = bad or bool(train_failures)
+    if args.fail_on_dangerous:
+        dangerous = [f for f in failures if f[2] == 'answer']
+        if dangerous:
+            print(f'\n{len(dangerous)} câu nguy hiểm: trả lời khi lẽ ra phải đúng dòng khác, từ chối hoặc báo mâu thuẫn.')
+            raise SystemExit(1)
+    if args.strict and bad:
         raise SystemExit(1)
     if args.save_weights:
         path = args.data_dir.resolve() / '.localqa_weights.json' if args.save_weights is True else args.save_weights

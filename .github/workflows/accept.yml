@@ -1,0 +1,26 @@
+# Bộ nghiệm thu ngoại tuyến V1: unit test, CRM, RAG (--strict, câu train, gaps không có
+# câu nguy hiểm), tái lập dataset LoRA CRM và báo cáo SQL. Chỉ dùng thư viện chuẩn.
+name: accept
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  accept:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: accept_v1
+        run: python accept_v1.py

@@ -14,9 +14,16 @@ def run(*args):
 if __name__=='__main__':
     run('-m','unittest','-v','test_local')
     run('-m','unittest','discover','-s','demo_business','-v')
-    run('evaluate_rag.py','--strict')
-    run('evaluate_rag.py','--strict','--data-dir','demo_business/rag',
-        '--train-file','demo_business/rag/train.json','--eval-file','demo_business/rag/eval.json')
+    # Câu đã dạy (gồm ví dụ README) phải trả đúng; tập gaps không được có câu trả nhầm.
+    run('evaluate_rag.py','--strict','--train-recall')
+    run('evaluate_rag.py','--eval-file','eval/rag_eval_gaps.json','--fail-on-dangerous')
+    biz=['--data-dir','demo_business/rag','--train-file','demo_business/rag/train.json']
+    run('evaluate_rag.py','--strict','--train-recall',*biz,'--eval-file','demo_business/rag/eval.json')
+    run('evaluate_rag.py',*biz,'--eval-file','demo_business/rag/eval_gaps.json','--fail-on-dangerous')
+    # Bộ câu độc lập do agent danh-gia-doc-lap viết (không xem code/train/eval): chưa đạt
+    # được --strict, nhưng không được có câu trả nhầm hay trả lời câu phải từ chối.
+    run('evaluate_rag.py','--eval-file','eval/independent_r4.json','--fail-on-dangerous')
+    run('evaluate_rag.py',*biz,'--eval-file','demo_business/rag/eval_independent_r4.json','--fail-on-dangerous')
     with tempfile.TemporaryDirectory() as tmp:
         p=Path(tmp)
         db=p/'demo.db'

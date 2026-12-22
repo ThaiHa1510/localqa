@@ -11,6 +11,7 @@ Nhật ký vòng nâng cấp nằm ở docs/lich-su-phat-trien.md.
   python3 history.py diff r1-eval-cong-so          # khác gì so với hiện tại
   python3 history.py restore r0-truoc-nang-cap --dry-run
   python3 history.py restore r0-truoc-nang-cap     # tự chụp pre-restore-* trước
+  python3 history.py restore r0-... --force        # bắt buộc nếu sẽ xóa tệp trong kho dữ liệu
 """
 import argparse, hashlib, json, re, shutil, subprocess, sys
 from datetime import datetime, timezone
@@ -96,7 +97,9 @@ def verify_weights():
                          cwd=ROOT, check=True, capture_output=True, text=True).stdout
     return json.loads(out)
 
-def restore(name, dry_run):
+DATA_DIRS = ('data/', 'demo_business/rag/')
+
+def restore(name, dry_run, force=False):
     m = manifest(name)
     missing, extra, changed = changes(m)
     print(f'Khôi phục {name}: ghi lại {len(missing) + len(changed)} tệp, xóa {len(extra)} tệp')
@@ -106,6 +109,12 @@ def restore(name, dry_run):
         print(f'  xóa  {r}')
     if dry_run:
         return
+    # A file in a corpus that the snapshot lacks is usually new data someone added after
+    # the snapshot. Deleting it silently loses work, so it needs an explicit --force.
+    new_data = [r for r in extra if r.startswith(DATA_DIRS) and not r.endswith('.json')]
+    if new_data and not force:
+        raise SystemExit('Dừng: khôi phục sẽ xóa tệp dữ liệu không có trong ảnh chụp: '
+                         + ', '.join(new_data) + '. Chạy lại với --force nếu đúng ý.')
     if missing or extra or changed:
         auto, n = 'pre-restore-' + datetime.now().strftime('%Y%m%d-%H%M%S'), 1
         while (STORE / auto).exists():
@@ -133,6 +142,7 @@ def main():
     s.add_argument('--source', type=Path, default=ROOT, help=argparse.SUPPRESS)
     d = sub.add_parser('diff'); d.add_argument('name')
     r = sub.add_parser('restore'); r.add_argument('name'); r.add_argument('--dry-run', action='store_true')
+    r.add_argument('--force', action='store_true', help='Cho phép xóa tệp dữ liệu nguồn không có trong ảnh chụp')
     a = parser.parse_args()
     if a.action == 'list':
         for p in sorted(STORE.glob('*/manifest.json')):
@@ -143,7 +153,7 @@ def main():
     elif a.action == 'diff':
         diff(a.name)
     else:
-        restore(a.name, a.dry_run)
+        restore(a.name, a.dry_run, a.force)
 
 if __name__ == '__main__':
     main()

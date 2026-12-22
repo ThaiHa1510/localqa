@@ -14,6 +14,9 @@ PERIOD = re.compile(r'\b(tháng|quý|năm|kỳ)\s+(\d{1,4})\b')
 # ...but asking for the value of a period is a report query: official figures come
 # from SQL reports (report_policy.md), never from a RAG passage.
 VALUE = re.compile(r'\b(bao nhiêu|mấy|số lượng|tổng cộng)\b')
+# Exception: the passage itself states a value that holds for every period
+# ("99,9% mỗi tháng"), so it does answer "uptime cam kết tháng 12 là bao nhiêu".
+RECURRING = re.compile(r'\b(mỗi|hằng|hàng)\s+(tháng|quý|năm|kỳ)\b', re.I)
 
 # Compounds where "không" is not a negation ("không gian làm việc" = workspace).
 NOT_NEGATION = re.compile(r'\bkhông\s+(gian|khí|quân|phận|lưu|dây)\b')
@@ -70,12 +73,16 @@ def fit(docs, rows, epochs=12):
                         weights[rival][word]=weights[rival].get(word,0)-v
     return weights
 
-def idf_table(docs):
-    """Inverse document frequency: rare words weigh more than words found everywhere."""
+def doc_freq(docs):
     df = {}
     for _,_,s in docs.values():
         for w in terms(s):
             df[w] = df.get(w,0)+1
+    return df
+
+def idf_table(docs):
+    """Inverse document frequency: rare words weigh more than words found everywhere."""
+    df = doc_freq(docs)
     n = len(docs)
     return lambda w: log((n+1)/(df.get(w,0)+1))+1
 
@@ -87,16 +94,31 @@ MIN_EXPLAINED = 0.75
 # larger corpus do not flood the number-conflict audit...
 RELATIVE_CUTOFF = 0.75
 
-# A passage that holds numbers and covers at least this IDF share of the words the top
-# hit matched is sent to the number-conflict audit even if it failed the gates above.
-# Paraphrases ("tải tệp lớn tối đa", "hiện hành") otherwise hide a contradicting source.
-RELATED_SHARE = 0.6
+# Two sources that contradict each other state the same fact, so their own texts are
+# alike ("giới hạn dung lượng tệp tải lên ... MB mỗi tệp"). A passage with numbers whose
+# text overlaps the top hit by at least this IDF share (on topic words, see COMMON_SHARE)
+# goes to the number-conflict audit even if it failed the ranking gates. Measured on the
+# demo corpus: the real 50/100 MB pair is 0.49, unrelated pairs at most 0.31.
+RELATED_OVERLAP = 0.4
+# Words found in more than this share of passages ("sen", or "dữ liệu" from the
+# "Dữ liệu giả lập." prefix on every line) say nothing about the topic.
+COMMON_SHARE = 0.3
 # Learned score from which train.json alone can make a passage a candidate.
 LEARNED_MATCH = 0.85
+# Coverage from which the winner counts as matching the whole question on its own words.
+FULL_COVERAGE = 0.9
+# External sources carry their citation at the start of the line (docs/du-lieu.md):
+# "Nguồn NASA NTRS, 1984, “Tiêu đề”, https://... . Nội dung." The citation's words,
+# years and URL digits are shared by every line from that report, so the conflict
+# pull looks only at the claim after it.
+CITATION = re.compile(r'^\s*(dữ liệu giả lập\.\s*)?nguồn\b.*?https?://\S+\s*', re.I)
+
+def claim(s):
+    return CITATION.sub('', s)
 
 def rank(q,docs,weights):
     x = features(q)
-    if not x or asks_period_value(q):
+    if not x:
         return []
     idf = idf_table(docs)
     total = sum(idf(w) for w in x)
@@ -121,24 +143,33 @@ def rank(q,docs,weights):
         elif shared and learned >= LEARNED_MATCH:
             rejected = max(rejected, coverage+learned)
     hits.sort(reverse=True)
-    if not hits:
+    if not hits or (asks_period_value(q) and not RECURRING.search(docs[hits[0][2]][2])):
         return []
     best = hits[0][0]
     # Training points this question, more strongly than at the winner, to a passage that
     # failed a gate, while the winner matched on keywords alone: the two signals disagree
     # about the topic, and quoting the keyword match would be a confident wrong answer.
-    if rejected > best and hits[0][3] < LEARNED_MATCH:
+    # A winner whose own words cover the whole question is not a partial keyword match:
+    # "Lead qualified nghĩa là gì" must not lose to the line trained on "Lead new nghĩa là gì".
+    if rejected > best and hits[0][3] < LEARNED_MATCH and hits[0][1] < FULL_COVERAGE:
         return []
     best_cov = max(c for _,c,_,_ in hits)
     # ...but keep any passage the keywords alone match about as well as the best one,
     # so training can never hide a source that contradicts the top answer.
     keep = [k for s,c,k,_ in hits if s >= best*RELATIVE_CUTOFF or c >= best_cov*RELATIVE_CUTOFF]
-    if not any(c.isdigit() for c in docs[keep[0]][2]):
+    if not any(c.isdigit() for c in claim(docs[keep[0]][2])):
         return keep    # a top answer without numbers cannot be contradicted by one
-    anchor = set(x) & eligible[keep[0]]
-    mass = sum(idf(t) for t in anchor)
+    df = doc_freq(docs)
+    # At least 3 passages, so the two sides of one conflict never count as "common".
+    topical = lambda t: df.get(t,0) <= max(3, COMMON_SHARE*len(docs))
+    top = {t for t in terms(claim(docs[keep[0]][2])) if topical(t)}
+    top_mass = sum(idf(t) for t in top)
     for k,words in eligible.items():
-        if k not in keep and any(c.isdigit() for c in docs[k][2]) and mass and \
-                sum(idf(t) for t in anchor & words) >= RELATED_SHARE*mass:
+        text = claim(docs[k][2])
+        if k in keep or not any(c.isdigit() for c in text) or len(set(x) & words & top) < 2:
+            continue
+        own = {t for t in terms(text) if topical(t)}
+        shared = sum(idf(t) for t in top & own)
+        if shared >= RELATED_OVERLAP*min(top_mass, sum(idf(t) for t in own)):
             keep.append(k)
     return keep

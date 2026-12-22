@@ -56,9 +56,18 @@ Ba quy tắc bổ sung (từ R1 và R2):
   - "không" ở cuối câu ("…có SSO không") là trợ từ hỏi nên bị bỏ. "không" ở giữa câu ("khi không có lead") được giữ lại.
   - Các từ ghép như "không gian", "không khí" không tính là phủ định (`NOT_NEGATION`).
   - Phần xử lý này nằm trong `research.terms`/`question_terms`, không sửa `processor.STOP`, vì `ingestion/` và `lora/` cũng dùng `processor.tokens`.
-- **Số chỉ kỳ.** Số đứng sau "tháng / quý / năm / kỳ" là tham số của câu hỏi, nên được bỏ khỏi bước khớp và khỏi cổng số. Nhưng nếu câu hỏi hỏi *giá trị* của kỳ ("bao nhiêu", "mấy", "số lượng") thì `rank` trả rỗng, vì số liệu chính thức lấy từ báo cáo SQL ([report_policy.md](../demo_business/rag/report_policy.md)).
-- **Train và từ khóa bất đồng thì từ chối.** Xảy ra khi đoạn thắng chỉ khớp bằng từ khóa (`learned < LEARNED_MATCH`), trong khi một đoạn bị cổng chặn lại được train chỉ tới (`learned ≥ LEARNED_MATCH`) và có tổng điểm cao hơn. Khi đó trả về rỗng, vì trích đoạn khớp từ khóa nhiều khả năng là trả nhầm. Kiểm thử: `test_gated_training_target_beats_keyword_match`.
-- **Kéo đoạn liên quan vào audit.** Nếu đoạn đứng đầu có chứa số, mọi đoạn khác vừa có số, vừa qua cổng số, vừa chứa ít nhất `RELATED_SHARE` (0,6) phần IDF của các từ mà đoạn đứng đầu khớp với câu hỏi, sẽ được nối vào cuối danh sách, dù đoạn đó không qua cổng xếp hạng. Mục đích là để cách hỏi khác ("tải tệp lớn tối đa", "hiện hành") không giấu được nguồn mâu thuẫn. Kiểm thử: `test_paraphrase_cannot_hide_conflict`.
+- **Số chỉ kỳ.** Số đứng sau "tháng / quý / năm / kỳ" là tham số của câu hỏi, nên được bỏ khỏi bước khớp và khỏi cổng số. Nhưng nếu câu hỏi hỏi *giá trị* của kỳ ("bao nhiêu", "mấy", "số lượng") thì `rank` trả rỗng, vì số liệu chính thức lấy từ báo cáo SQL ([report_policy.md](../demo_business/rag/report_policy.md)). Ngoại lệ: dòng đứng đầu nêu một giá trị áp dụng cho mọi kỳ (`RECURRING`: "mỗi tháng", "hằng năm"…), ví dụ "99,9% mỗi tháng".
+- **Train và từ khóa bất đồng thì từ chối.** Xảy ra khi đoạn thắng chỉ khớp bằng từ khóa (`learned < LEARNED_MATCH`), trong khi một đoạn bị cổng chặn lại được train chỉ tới (`learned ≥ LEARNED_MATCH`) và có tổng điểm cao hơn. Quy tắc không áp dụng khi đoạn thắng tự khớp gần đủ câu hỏi (`coverage ≥ FULL_COVERAGE`, 0,9). Khi áp dụng, `rank` trả về rỗng, vì trích đoạn khớp từ khóa nhiều khả năng là trả nhầm. Kiểm thử: `test_gated_training_target_beats_keyword_match`.
+- **Kéo đoạn liên quan vào audit.** Khi phần nội dung của đoạn đứng đầu có số, một đoạn khác được nối vào cuối danh sách, dù không qua cổng xếp hạng, nếu thỏa đủ bốn điều kiện:
+  1. qua cổng số và phủ định,
+  2. phần nội dung có số,
+  3. có ít nhất 2 từ chủ đề chung với cả câu hỏi lẫn đoạn đứng đầu,
+  4. phần nội dung giống đoạn đứng đầu ít nhất `RELATED_OVERLAP` (0,4) tính theo IDF.
+
+  Hai nguồn mâu thuẫn mô tả cùng một sự việc, nên văn bản của chúng giống nhau: cặp 50/100 MB có độ giống 0,49, các cặp không liên quan tối đa 0,31.
+  - "Phần nội dung" là dòng đã bỏ đoạn trích dẫn đầu dòng (`CITATION`: "Nguồn …, năm, “tiêu đề”, URL."), vì mọi dòng từ cùng một báo cáo đều chung đoạn này.
+  - "Từ chủ đề" là từ có trong không quá `max(3, COMMON_SHARE × N)` đoạn (`COMMON_SHARE` = 0,3). Như vậy "sen" và "dữ liệu" (từ tiền tố "Dữ liệu giả lập.") không được tính.
+  - Kiểm thử: `test_paraphrase_cannot_hide_conflict` và `test_common_prefix_and_citation_do_not_make_false_conflicts`. Bản R2 dùng `RELATED_SHARE` đã gây báo mâu thuẫn nhầm cho 4 câu train (xem lich-su-phat-trien.md, R4).
 
 #### Perceptron (`fit`)
 
@@ -92,7 +101,9 @@ Audit so trên *mọi* ứng viên chứ không chỉ đoạn model chọn. Lý 
 | `MIN_EXPLAINED` | research.py | 0,75 | Từ chối nhiều hơn, ít trả nhầm câu ngoài phạm vi |
 | `RELATIVE_CUTOFF` | research.py | 0,75 | Ít ứng viên hơn, ít cảnh báo mâu thuẫn nhầm hơn |
 | coverage `0,6`, `LEARNED_MATCH` 0,85 | research.py | | Khó khớp hơn. `LEARNED_MATCH` cũng là ngưỡng để coi train "chỉ tới" một đoạn bị chặn |
-| `RELATED_SHARE` | research.py | 0,6 | Ít đoạn bị kéo vào audit, dễ bỏ sót mâu thuẫn hơn. Giảm thì báo mâu thuẫn nhầm nhiều hơn |
+| `RELATED_OVERLAP` | research.py | 0,4 | Ít đoạn bị kéo vào audit, dễ bỏ sót mâu thuẫn hơn. Giảm thì báo mâu thuẫn nhầm nhiều hơn. Mới có một cặp mâu thuẫn thật để hiệu chỉnh |
+| `COMMON_SHARE` | research.py | 0,3 (tối thiểu 3 đoạn) | Nhiều từ được tính là "chủ đề" hơn, nên tiền tố chung dễ làm các đoạn trông liên quan |
+| `FULL_COVERAGE` | research.py | 0,9 | Quy tắc "train và từ khóa bất đồng" áp dụng cho nhiều câu hơn, từ chối nhiều hơn |
 | `PERIOD`, `VALUE`, `NOT_NEGATION` | research.py | | Mở rộng `PERIOD` thì thêm loại số được coi là tham số. Mở rộng `VALUE` thì từ chối nhiều câu hỏi giá trị theo kỳ hơn |
 | `INSTRUCTION` | audit.py | | Thêm mẫu thì chặn được nhiều dạng chỉ thị cài cắm hơn, nhưng có thể chặn nhầm câu chính sách hợp lệ |
 | `STOP` | processor.py | | Thêm hư từ thì ít từ chối nhầm hơn. Thêm nhầm từ mang nghĩa thì các câu hỏi khác nhau trông giống nhau |

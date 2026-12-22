@@ -13,13 +13,17 @@ python3 history.py diff <ảnh-chụp-mới-nhất>    # phải in "Giống hệ
 
 # 2. Sửa code, dữ liệu, train hoặc eval
 
+# 2b. Trước khi sửa: nhờ agent danh-gia-doc-lap (.claude/agents/) viết lô câu độc lập
+#     ra ngoài repo, chỉ đưa cho agent danh sách tệp nguồn. Không đọc lô này trước bước 3.
+
 # 3. Kiểm chứng và lưu trọng số (chỉ ghi khi không còn câu sai)
 python3 -m unittest -v test_local
-python3 evaluate_rag.py --strict --save-weights
-python3 evaluate_rag.py --strict --save-weights --data-dir demo_business/rag \
+python3 evaluate_rag.py --strict --train-recall --save-weights
+python3 evaluate_rag.py --strict --train-recall --save-weights --data-dir demo_business/rag \
     --train-file demo_business/rag/train.json --eval-file demo_business/rag/eval.json
-python3 evaluate_rag.py --eval-file eval/rag_eval_gaps.json         # theo dõi, không chặn
-python3 accept_v1.py                                                # phải in PASS · V1 offline
+python3 evaluate_rag.py --eval-file eval/rag_eval_gaps.json --fail-on-dangerous
+python3 evaluate_rag.py --eval-file <lô-độc-lập.json>   # chạy MỘT lần, bằng cả code cũ và mới
+python3 accept_v1.py                                    # phải in PASS · V1 offline (CI cũng chạy)
 
 # 4. Chụp trạng thái mới và ghi mục nhật ký bên dưới
 python3 history.py snapshot rN-ten-ngan --note "Mục tiêu một dòng"
@@ -58,6 +62,65 @@ python3 accept_v1.py
 **Còn mở:** lỗi đã biết, việc vòng sau
 **Rollback:** `python3 history.py restore rN-1-…`, lưu ý đặc biệt
 ```
+
+---
+
+## R4 · 2026-12-22 · Sửa thoái lui R2, cổng câu train, CI, agent đánh giá độc lập
+
+**Ảnh chụp:** `r4-train-ci-doc-lap` (trước: `r3-phu-dinh-ky`) · **Git:** commit "R4: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** đánh giá sau R3 (xem phần trả lời người dùng ngày 2026-12-22) với 4 đề xuất:
+1. sửa lỗi R2 gây báo mâu thuẫn nhầm cho câu train,
+2. thêm `--force` cho `restore`, thu hẹp quy tắc câu hỏi giá trị theo kỳ,
+3. thêm CI và chặn câu nguy hiểm trong gaps,
+4. sau đó mới chọn hướng retriever.
+
+Người dùng yêu cầu thêm một agent để viết câu đánh giá độc lập.
+
+**Thay đổi**
+- **Agent [`danh-gia-doc-lap`](../.claude/agents/danh-gia-doc-lap.md):** chỉ đọc tệp nguồn được liệt kê, cấm đọc code, train, eval và tài liệu kết quả. Lô đầu tiên có 24 + 22 câu, viết trong lúc sửa code và chỉ chạy một lần ở cuối. Hash: `e229d97ed73a66f0` (data), `ee249e68c641a6e7` (biz).
+- **`evaluate_rag.py`:**
+  - `--train-recall`: chạy cả câu train. Với `--strict`, câu train sai thì chặn.
+  - `--fail-on-dangerous`: chặn câu trả nhầm hoặc trả lời câu cần từ chối/báo mâu thuẫn.
+  - `accept_v1.py` chạy cả hai cờ, áp dụng cho tập chính, gaps và bộ độc lập.
+- **`research.rank`, quy tắc (b) viết lại.** Một đoạn được kéo vào audit khi: (1) phần nội dung (đã bỏ đoạn trích dẫn `CITATION`) có số, (2) có ít nhất 2 từ chủ đề chung với câu hỏi và đoạn đứng đầu, (3) văn bản giống đoạn đứng đầu ít nhất `RELATED_OVERLAP` 0,4. Từ có trong hơn `max(3, 30% × N)` đoạn không tính là từ chủ đề. Bỏ `RELATED_SHARE`.
+- **`research.rank`, quy tắc (a):** không áp dụng khi đoạn thắng khớp gần đủ câu hỏi (`FULL_COVERAGE` 0,9).
+- **Câu hỏi giá trị theo kỳ:** được trả lời nếu dòng đứng đầu nêu giá trị áp dụng cho mọi kỳ (`RECURRING`: "mỗi tháng"…).
+- **`history.py restore`:** dừng nếu sẽ xóa tệp dữ liệu nguồn không có trong ảnh chụp, trừ khi có `--force`.
+- **[.github/workflows/accept.yml](../.github/workflows/accept.yml):** chạy `accept_v1.py` trên Python 3.9 và 3.12 mỗi lần push hoặc mở PR.
+- 3 unit test mới và 2 test mở rộng (tổng 17). Test hồi quy cho lỗi R2 đã được kiểm chứng là hỏng với code R3.
+
+**Quá trình** (lỗi của quy tắc (b) có ba lớp, sửa từng lớp lại lộ ra lớp sau)
+1. Từ chung với câu hỏi chỉ còn "sen" khi đoạn đứng đầu khớp nhờ từ đã học ("backup" → "sao lưu"). Yêu cầu tối thiểu 2 từ đưa câu train lên 45/47.
+2. Tiền tố "Dữ liệu giả lập." ở mọi dòng làm "dữ liệu" và "sen" trông như từ chủ đề. Bỏ từ phổ biến thì được 47/47, nhưng mất ca mâu thuẫn "tải tệp lớn tối đa".
+3. Đổi sang so độ giống giữa hai đoạn thì các dòng ceramic, vốn có chung đoạn trích dẫn NASA, bị báo mâu thuẫn nhầm. Bỏ đoạn trích dẫn (theo quy ước ghi nguồn đầu dòng trong du-lieu.md) và yêu cầu 2 từ chủ đề chung thì mọi chỉ số về đúng.
+4. Ngưỡng "từ phổ biến" trên kho 4 đoạn của unit test đã loại luôn các từ của cặp mâu thuẫn, nên phải đặt tối thiểu là 3 đoạn.
+5. Lô độc lập lộ ra lỗi của quy tắc (a): câu "Lead qualified nghĩa là gì" (khớp đủ 100% từ) thua dòng được học từ câu "Lead new nghĩa là gì". Đã sửa bằng `FULL_COVERAGE`. Câu này **không còn sạch**.
+6. Phát hiện phụ: lệnh `python3` trong shell trỏ vào `.venv-processor`. `accept_v1.py` đã được chạy lại trong một venv sạch và vẫn qua, nên CI chỉ cần thư viện chuẩn.
+
+**Kiểm chứng**
+- `test_local` 17/17. Hai lệnh `evaluate_rag.py --strict --train-recall` cho câu train 47/47 và 37/37.
+- `accept_v1.py` (venv sạch) ra PASS. Test Processor V2 OK.
+- Thử `restore` có và không có `--force` trên bản sao dự án.
+- CI chưa chạy lần nào, sẽ chạy sau khi push.
+
+**Kết quả**
+
+| Tập | R3 | R4 |
+|---|---|---|
+| Câu train trả đúng | 43/47 · 37/37 | **47/47 · 37/37** |
+| Hồi quy (tìm đúng / từ chối đúng / mâu thuẫn) | 32/32 · 22/22 · 5/5 và 32/32 · 14/14 | giữ nguyên |
+| **Bộ độc lập** (tìm đúng / trả nhầm / từ chối đúng / mâu thuẫn) | 4/28 · 0 · 15/15 · 0/3 | 5/28 · 0 · 15/15 · 0/3 (thêm 1 câu nhờ sửa ở bước 5) |
+
+**Đánh giá:** bộ độc lập là con số đáng tin nhất từ trước tới nay. Hệ thống an toàn nhưng phạm vi trả lời rất hẹp (khoảng 18%). Mọi vòng R1–R3 đều đo bằng câu do chính người sửa code viết, nên đã đánh giá quá cao. Các quy tắc thêm từ R1 đến R4 chủ yếu ngăn lỗi nguy hiểm, không mở rộng được phạm vi trả lời.
+
+**Còn mở**
+- Thiếu từ vựng là nút thắt chính (21/23 câu). Hai hướng: (a) bảng đồng nghĩa và từ mượn có người duyệt (log ↔ nhật ký, file ↔ tệp, server ↔ máy chủ…); (b) đánh giá retriever V3 (`rag/`, `evaluate_v3.py`) trên cùng bộ độc lập. Phải đo bằng **lô độc lập mới**, vì lô R4 đã được dùng để chẩn đoán.
+- Số giả định trong câu hỏi ("người thứ 6", "VAT 8%") bị cổng số chặn.
+- Mâu thuẫn trong bộ độc lập đạt 0/3: các câu đều bị từ chối trước khi tới audit, nên mâu thuẫn không bị giấu nhưng cũng không được báo.
+- `RELATED_OVERLAP` mới được hiệu chỉnh trên một cặp mâu thuẫn thật.
+
+**Rollback:** `python3 history.py restore r3-phu-dinh-ky` (có `--force` nếu đã thêm dữ liệu mới), hoặc `git revert` commit R4 rồi chạy `evaluate_rag.py --save-weights`.
 
 ---
 
