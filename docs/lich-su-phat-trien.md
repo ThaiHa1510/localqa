@@ -61,6 +61,57 @@ python3 accept_v1.py
 
 ---
 
+## R2 · 2026-12-22 · Sửa xếp hạng (trả nhầm, bỏ sót mâu thuẫn), chặn chỉ thị cài cắm, eval P1
+
+**Ảnh chụp:** `r2-xep-hang-chi-thi` (trước: `r1.1-lich-su`) · **Git:** commit "R2: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu**
+- Phần "Còn mở" của R1: một ca trả nhầm ("An Phú dùng phiên bản…") và một ca bỏ sót mâu thuẫn (50/100 MB).
+- [roadmap.md](roadmap.md), P1: viết các nhóm câu còn thiếu (phủ định, khác đơn vị, nguồn hết hiệu lực, kỳ giao nhau, tài liệu có chỉ thị lạ).
+- [kien-truc.md](kien-truc.md), nguyên tắc 2 "từ chối tốt hơn trả sai" và nguyên tắc 3 "không giấu mâu thuẫn".
+
+**Thay đổi**
+- `research.rank`, quy tắc (a): nếu train chỉ tới một đoạn bị cổng chặn, đoạn đó có tổng điểm cao hơn đoạn thắng, và đoạn thắng chỉ khớp bằng từ khóa, thì từ chối. Thêm hằng số `LEARNED_MATCH = 0.85` (trước đây là số viết thẳng trong code).
+- `research.rank`, quy tắc (b): khi đoạn đứng đầu có số, kéo thêm vào audit các đoạn có số và chứa ít nhất `RELATED_SHARE = 0.6` phần IDF của các từ mà đoạn đứng đầu khớp.
+- `audit.INSTRUCTION`: không trích đoạn có câu dạng chỉ thị cho hệ thống, chỉ liệt kê vị trí để người duyệt. `evaluate_rag.py` có thêm kết quả `flag`.
+- Eval có thêm trường `category`. Thêm 13 câu P1 và 23 câu của lô kiểm tra mới, rồi chia lại: câu đạt vào tập hồi quy, câu sai vào gaps.
+- Thêm 3 unit test (tổng 14). Không đổi `train.json`, nên trọng số giữ nguyên hash như R1.1.
+
+**Quá trình (để vòng sau không lặp lại)**
+1. Bản đầu của (a) so tổng điểm với *mọi* đoạn bị chặn, gây 3 câu từ chối nhầm trong tập hồi quy, vì trọng số học được trên từ chung như "trạng thái" làm điểm tăng cao.
+2. Bản đầu của (b) kéo đoạn liên quan ngay cả khi đoạn đứng đầu không có số, gây báo mâu thuẫn nhầm cho câu "Gói Doanh nghiệp… bao nhiêu người dùng".
+3. Bản thu hẹp thứ hai của (a), chỉ yêu cầu `learned ≥ 0,85`, làm mất cả câu mâu thuẫn chuẩn "Giới hạn dung lượng tệp tải lên", vì `demo.md:3` được học trên từ "tệp", "nhập". Phải thêm điều kiện đoạn bị chặn có tổng điểm cao hơn đoạn thắng.
+4. Hai ngưỡng (a) và (b) được chỉnh trên chính các câu lỗi đã biết. Vì vậy phải đo thêm trên lô câu mới.
+
+**Kiểm chứng**
+- `test_local` 14/14. `evaluate_rag.py --strict` qua trên hai kho. `accept_v1.py` ra PASS.
+- Không có dòng nào trong hai kho khớp mẫu `INSTRUCTION`.
+- Tách riêng từng quy tắc để biết quy tắc nào gây ra từng lỗi, như mô tả ở mục Quá trình.
+- Lô 23 câu mới chạy bằng cả code R1.1 và R2.
+
+**Kết quả**
+
+| Tập | R1.1 | R2 |
+|---|---|---|
+| Hồi quy `data/` (tìm đúng / từ chối đúng / mâu thuẫn) | 20/20 · 11/11 · 1/1 | 20/20 · 11/11 · 1/1 |
+| Hồi quy `demo_business/rag/` | 17/17 · 8/8 | 17/17 · 8/8 |
+| Mâu thuẫn trên các ca đã biết (gaps + P1) | 0/2 | **2/2** |
+| Trả nhầm trên gaps + P1 | 1 | **0** (ca "An Phú" chuyển thành từ chối) |
+| Lô câu mới (tìm đúng / trả nhầm / từ chối đúng / mâu thuẫn) | 10/14 · 1 · 7/7 · 1/2 | 10/14 · 1 · 7/7 · 1/2 |
+
+Sau khi chia lại, tập hồi quy `data/` đạt 27/27, 19/19, 4/4 và `demo_business/rag/` đạt 25/25, 11/11. Tập gaps có 7 và 9 câu.
+
+**Còn mở**
+- Trả nhầm do bỏ từ phủ định: câu "Tỷ lệ thắng khi không có lead thì sao" trích `glossary.md:9`, vì "không" nằm trong `STOP`. Nếu bỏ "không" khỏi `STOP` thì sẽ ảnh hưởng mọi câu hỏi có/không, cần đo riêng.
+- Cổng số chặn câu hỏi theo kỳ ("tháng 10… tháng 11"): 3 câu từ chối nhầm. Cần quy tắc riêng cho số đi sau "tháng", "năm", "quý".
+- Câu "Kích thước tệp tối đa khi tải lên Sen" bị từ chối thay vì báo mâu thuẫn, vì từ "kích thước" chưa có trong nguồn và chưa được học.
+- Chưa có tài liệu mẫu chứa chỉ thị trong kho thử, nên mới kiểm quy tắc chặn chỉ thị bằng unit test. Quy tắc chỉ bắt được các mẫu viết sẵn.
+- Chưa build lại `lora/build_dataset.py`.
+
+**Rollback:** `python3 history.py restore r1.1-lich-su`, hoặc `git revert` commit R2. Sau khi revert bằng git phải chạy `evaluate_rag.py --save-weights`, dù trọng số R2 vốn trùng R1.1.
+
+---
+
 ## R1.1 · 2026-12-22 · Lưu lịch sử, rollback và trọng số xác định
 
 **Ảnh chụp:** `r1.1-lich-su` (trước: `r1-eval-cong-so`). Hai ảnh chụp chỉ khác nhau ở `docs/danh-gia.md`, phần quy trình có thêm bước chụp và ghi nhật ký. Bản sửa `features()` đã có sẵn trong `r1-eval-cong-so`.

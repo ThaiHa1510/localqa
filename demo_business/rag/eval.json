@@ -115,5 +115,60 @@
  {
   "question": "Thuế thu nhập doanh nghiệp của An Phú là bao nhiêu",
   "expect": "refuse"
+ },
+ {
+  "question": "Hóa đơn void có bị loại khỏi doanh thu không",
+  "source": "metric_definitions.md",
+  "quote": "Hóa đơn void bị loại",
+  "category": "phủ định"
+ },
+ {
+  "question": "Lead không ở trạng thái won thì won_at thế nào",
+  "source": "glossary.md",
+  "quote": "won_at phải để trống",
+  "category": "phủ định"
+ },
+ {
+  "question": "VAT 10% tương ứng vat_rate_bps bằng bao nhiêu",
+  "source": "glossary.md",
+  "quote": "1000 tương ứng 10%",
+  "category": "khác đơn vị"
+ },
+ {
+  "question": "Lead won bắt buộc phải có cột gì",
+  "source": "glossary.md",
+  "quote": "bắt buộc có won_at"
+ },
+ {
+  "question": "VAT mỗi hóa đơn làm tròn thế nào",
+  "source": "metric_definitions.md",
+  "quote": "làm tròn nửa lên"
+ },
+ {
+  "question": "Nguồn lead nào hợp lệ",
+  "source": "glossary.md",
+  "quote": "Website, Facebook, Referral và Event"
+ },
+ {
+  "question": "Khi RAG không có câu trả lời thì nói gì",
+  "source": "report_policy.md",
+  "quote": "Chưa đủ bằng chứng"
+ },
+ {
+  "question": "Lead mất có được tính vào mẫu số tỷ lệ thắng không",
+  "source": "glossary.md",
+  "quote": "Lead mất vẫn thuộc mẫu số"
+ },
+ {
+  "question": "Tỷ lệ thắng của An Phú tháng 11 là bao nhiêu",
+  "expect": "refuse"
+ },
+ {
+  "question": "Ai phê duyệt báo cáo tháng của An Phú",
+  "expect": "refuse"
+ },
+ {
+  "question": "Lead từ TikTok có hợp lệ không",
+  "expect": "refuse"
  }
 ]

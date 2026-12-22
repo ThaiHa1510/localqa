@@ -10,10 +10,6 @@
   "quote": "14 ngày để xuất toàn bộ dữ liệu"
  },
  {
-  "question": "Sen cho tải tệp lớn tối đa bao nhiêu MB",
-  "expect": "conflict"
- },
- {
   "question": "Sen bảo mật đường truyền bằng TLS phiên bản nào",
   "source": "sen_handbook.md",
   "quote": "TLS 1.2 trở lên"
@@ -22,5 +18,19 @@
   "question": "Bản sao dự phòng của Sen đặt ở thành phố nào",
   "source": "sen_handbook.md",
   "quote": "bản sao dự phòng đặt tại TP. Hồ Chí Minh"
+ },
+ {
+  "question": "Thời gian lưu bản sao lưu của Sen",
+  "source": "demo.md",
+  "quote": "30 ngày"
+ },
+ {
+  "question": "Ở nhiệt độ trên 1000 °C YSZ thay đổi thế nào",
+  "source": "ceramic_research.md",
+  "quote": "thiêu kết"
+ },
+ {
+  "question": "Kích thước tệp tối đa khi tải lên Sen",
+  "expect": "conflict"
  }
 ]

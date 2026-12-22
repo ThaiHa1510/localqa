@@ -4,6 +4,8 @@ Mỗi mục trong tệp eval là một trong ba dạng:
   {"question": ..., "source": "tep.md", "quote": "..."}   phải trả đúng dòng chứa quote
   {"question": ..., "expect": "refuse"}                   phải từ chối (ngoài phạm vi)
   {"question": ..., "expect": "conflict"}                 phải báo mâu thuẫn số liệu
+  {"question": ..., "expect": "flag"}                     nguồn có câu dạng chỉ thị, phải chặn
+Trường "category" (tùy chọn) chỉ để ghi nhóm câu hỏi, ví dụ "phủ định".
 
 Chạy:
   python3 evaluate_rag.py
@@ -26,6 +28,8 @@ def outcome(text):
         return 'conflict'
     if text.startswith('Nguồn đã thay đổi'):
         return 'error'
+    if text.startswith('Nguồn có câu dạng chỉ thị'):
+        return 'flag'
     return 'answer'
 
 def first_citation(text):

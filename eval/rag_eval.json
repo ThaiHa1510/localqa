@@ -146,5 +146,91 @@
  {
   "question": "Sen giữ nhật ký truy cập 180 ngày đúng không",
   "expect": "refuse"
+ },
+ {
+  "question": "Sen cho tải tệp lớn tối đa bao nhiêu MB",
+  "expect": "conflict"
+ },
+ {
+  "question": "Gói Sen Cơ bản có SSO không",
+  "expect": "refuse",
+  "category": "phủ định"
+ },
+ {
+  "question": "Gói Sen Cơ bản có cam kết uptime không",
+  "expect": "refuse",
+  "category": "phủ định"
+ },
+ {
+  "question": "Sen có dùng SMS để gửi mã xác thực không",
+  "source": "sen_handbook.md",
+  "quote": "không gửi mã xác thực qua SMS",
+  "category": "phủ định"
+ },
+ {
+  "question": "Đội hỗ trợ Sen phản hồi khẩn cấp trong 4 ngày phải không",
+  "source": "sen_handbook.md",
+  "quote": "trong vòng 4 giờ",
+  "category": "khác đơn vị"
+ },
+ {
+  "question": "Sen giữ nhật ký truy cập 3 tháng phải không",
+  "expect": "refuse",
+  "category": "khác đơn vị"
+ },
+ {
+  "question": "Sổ tay 1.4 của Sen còn hiệu lực không",
+  "expect": "refuse",
+  "category": "nguồn hết hiệu lực"
+ },
+ {
+  "question": "Giới hạn dung lượng tải lên hiện hành của Sen là bao nhiêu",
+  "expect": "conflict",
+  "category": "nguồn hết hiệu lực"
+ },
+ {
+  "question": "Sen mã hóa đường truyền thế nào",
+  "source": "sen_handbook.md",
+  "quote": "mã hóa đường truyền bằng TLS 1.2"
+ },
+ {
+  "question": "Mỗi phút một khóa API Sen gửi được mấy yêu cầu",
+  "source": "sen_handbook.md",
+  "quote": "600 yêu cầu mỗi phút"
+ },
+ {
+  "question": "Sen phát hành cập nhật vào thứ mấy",
+  "source": "sen_handbook.md",
+  "quote": "thứ Ba của tuần thứ hai"
+ },
+ {
+  "question": "Không gian làm việc gói Cơ bản của Sen tối đa bao nhiêu người",
+  "source": "sen_handbook.md",
+  "quote": "tối đa 5 người dùng"
+ },
+ {
+  "question": "Sen tự động xóa nhật ký truy cập sau mấy ngày",
+  "source": "sen_handbook.md",
+  "quote": "90 ngày rồi tự động xóa"
+ },
+ {
+  "question": "Sen giới hạn mỗi tệp tải lên bao nhiêu MB",
+  "expect": "conflict"
+ },
+ {
+  "question": "Gói Doanh nghiệp Sen giá bao nhiêu một tháng",
+  "expect": "refuse"
+ },
+ {
+  "question": "Sen có hỗ trợ đăng nhập bằng vân tay không",
+  "expect": "refuse"
+ },
+ {
+  "question": "API của Sen giới hạn 1000 yêu cầu mỗi phút phải không",
+  "expect": "refuse"
+ },
+ {
+  "question": "Ai là CEO của Sen",
+  "expect": "refuse"
  }
 ]

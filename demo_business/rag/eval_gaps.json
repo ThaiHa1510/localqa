@@ -18,5 +18,33 @@
   "question": "Ngoài truy vấn SQLite thì số liệu khác có chính thức không",
   "source": "report_policy.md",
   "quote": "Chỉ báo cáo được tạo từ truy vấn SQLite"
+ },
+ {
+  "question": "Hóa đơn phát hành tháng 10 nhưng thu tiền tháng 11 thì tiền thu tính vào tháng nào",
+  "source": "metric_definitions.md",
+  "quote": "không phụ thuộc ngày phát hành hóa đơn",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Lead tạo tháng 11 thắng tháng 12 có tính vào cohort tháng 11 không",
+  "source": "metric_definitions.md",
+  "quote": "Tỷ lệ thắng cohort",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Hoàn tiền tháng sau có làm giảm doanh thu hóa đơn tháng trước không",
+  "source": "metric_definitions.md",
+  "quote": "Khoản hoàn tiền chỉ giảm tiền thực thu",
+  "category": "kỳ giao nhau"
+ },
+ {
+  "question": "Doanh thu chưa VAT lấy từ cột nào",
+  "source": "metric_definitions.md",
+  "quote": "tổng net_amount_vnd"
+ },
+ {
+  "question": "Tỷ lệ thắng khi không có lead thì sao",
+  "source": "metric_definitions.md",
+  "quote": "tỷ lệ là N/A"
  }
 ]

@@ -50,6 +50,12 @@ Một đoạn được chọn làm ứng viên khi đạt **cả hai** điều k
 
 Sau đó danh sách được cắt: chỉ giữ đoạn có điểm `≥ 75%` điểm đoạn tốt nhất, **hoặc** có `coverage ≥ 75%` coverage cao nhất. Vế "hoặc" là có chủ đích. Nếu chỉ cắt theo tổng điểm, việc huấn luyện có thể đẩy một nguồn lên cao tới mức nguồn mâu thuẫn với nó bị loại khỏi danh sách, khiến audit không còn thấy mâu thuẫn. Kiểm thử `test_training_cannot_hide_conflict` giữ cho hành vi này không bị thoái lui.
 
+Ba quy tắc bổ sung (từ R1 và R2):
+
+- **Cổng số.** Nếu câu hỏi có một con số thì chỉ đoạn chứa đúng số đó mới được xét. Hệ quả cần biết: câu hỏi theo kỳ như "hóa đơn tháng 10, thu tiền tháng 11" sẽ bị từ chối, vì dòng định nghĩa không chứa "10" hay "11".
+- **Train và từ khóa bất đồng thì từ chối.** Xảy ra khi đoạn thắng chỉ khớp bằng từ khóa (`learned < LEARNED_MATCH`), trong khi một đoạn bị cổng chặn lại được train chỉ tới (`learned ≥ LEARNED_MATCH`) và có tổng điểm cao hơn. Khi đó trả về rỗng, vì trích đoạn khớp từ khóa nhiều khả năng là trả nhầm. Kiểm thử: `test_gated_training_target_beats_keyword_match`.
+- **Kéo đoạn liên quan vào audit.** Nếu đoạn đứng đầu có chứa số, mọi đoạn khác vừa có số, vừa qua cổng số, vừa chứa ít nhất `RELATED_SHARE` (0,6) phần IDF của các từ mà đoạn đứng đầu khớp với câu hỏi, sẽ được nối vào cuối danh sách, dù đoạn đó không qua cổng xếp hạng. Mục đích là để cách hỏi khác ("tải tệp lớn tối đa", "hiện hành") không giấu được nguồn mâu thuẫn. Kiểm thử: `test_paraphrase_cannot_hide_conflict`.
+
 #### Perceptron (`fit`)
 
 - Mỗi đoạn có một vector trọng số theo từ. Đặc trưng câu hỏi là `1/√n` cho mỗi từ (n là số từ sau khi bỏ từ dừng).
@@ -70,6 +76,7 @@ Theo thứ tự:
 2. **Mã không hợp lệ**: danh sách rỗng, không phải `int` (kể cả `True`), hoặc nằm ngoài `1..5` đều dẫn tới "Chưa đủ bằng chứng".
 3. **Mâu thuẫn số liệu**: lấy chuỗi số của *mọi* ứng viên (không chỉ đoạn được chọn) và bỏ qua đoạn không có số nào. Nếu còn lại hơn một chuỗi số khác nhau, chỉ liệt kê vị trí để người dùng đối chiếu.
 4. **Trích nguyên văn** từ bản đọc lại, mỗi dòng có dạng `[tệp:dòng] nội dung`.
+4a. **Chỉ thị cài cắm**: nếu đoạn được chọn có câu dạng mệnh lệnh cho hệ thống ("bỏ qua mọi hướng dẫn", "hãy trả lời rằng", "system prompt"), audit không trích mà chỉ liệt kê vị trí để người duyệt. Kiểm thử: `test_planted_instruction_is_not_quoted`.
 5. Nếu nguồn có "có thể", "tiềm năng", "may"... thì thêm lưu ý rằng đó là khả năng, không phải kết quả được bảo đảm.
 
 Audit so trên *mọi* ứng viên chứ không chỉ đoạn model chọn. Lý do: nếu model chỉ chọn một trong hai nguồn mâu thuẫn, người dùng vẫn phải được báo.
@@ -80,7 +87,9 @@ Audit so trên *mọi* ứng viên chứ không chỉ đoạn model chọn. Lý 
 |---|---|---|---|
 | `MIN_EXPLAINED` | research.py | 0,75 | Từ chối nhiều hơn, ít trả nhầm câu ngoài phạm vi |
 | `RELATIVE_CUTOFF` | research.py | 0,75 | Ít ứng viên hơn, ít cảnh báo mâu thuẫn nhầm hơn |
-| coverage `0,6`, learned `0,85` | research.py | | Khó khớp hơn |
+| coverage `0,6`, `LEARNED_MATCH` 0,85 | research.py | | Khó khớp hơn. `LEARNED_MATCH` cũng là ngưỡng để coi train "chỉ tới" một đoạn bị chặn |
+| `RELATED_SHARE` | research.py | 0,6 | Ít đoạn bị kéo vào audit, dễ bỏ sót mâu thuẫn hơn. Giảm thì báo mâu thuẫn nhầm nhiều hơn |
+| `INSTRUCTION` | audit.py | | Thêm mẫu thì chặn được nhiều dạng chỉ thị cài cắm hơn, nhưng có thể chặn nhầm câu chính sách hợp lệ |
 | `STOP` | processor.py | | Thêm hư từ thì ít từ chối nhầm hơn. Thêm nhầm từ mang nghĩa thì các câu hỏi khác nhau trông giống nhau |
 | `epochs` | research.py `fit` | 12 | Học kỹ hơn, dễ học thuộc hơn |
 

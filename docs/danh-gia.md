@@ -25,26 +25,22 @@ python3 evaluate_rag.py --strict --save-weights   # đạt thì ghi .localqa_wei
 
 Khi một chỉ số tệ đi, các dòng `✗ [mong đợi → nhận được]` cho biết câu nào và hệ thống đã trả gì.
 
-### Kết quả hiện tại (2026-12-22, vòng 2)
+### Kết quả hiện tại (2026-12-22, R2)
+
+Tập hồi quy, chạy kèm `--strict`:
 
 | Kho | Giai đoạn | Tìm đúng | Trả nhầm | Từ chối nhầm | Từ chối đúng | Mâu thuẫn |
 |---|---|---|---|---|---|---|
-| `data/` (24 đoạn, 47 mẫu, 32 câu đánh giá) | trước huấn luyện | 15/20 | 0/20 | 5/20 | 11/11 | 1/1 |
-| | sau huấn luyện | **20/20** | 0/20 | 0/20 | **11/11** | **1/1** |
-| `demo_business/rag/` (35 đoạn, 37 mẫu, 25 câu) | trước huấn luyện | 13/17 | 0/17 | 4/17 | 8/8 | – |
-| | sau huấn luyện | **17/17** | 0/17 | 0/17 | **8/8** | – |
+| `data/` (24 đoạn, 47 mẫu, 50 câu) | sau huấn luyện | **27/27** | 0/27 | 0/27 | **19/19** | **4/4** |
+| `demo_business/rag/` (35 đoạn, 37 mẫu, 36 câu) | sau huấn luyện | **25/25** | 0/25 | 0/25 | **11/11** | – |
 
-Các thay đổi trong vòng 2:
+Các câu đánh giá có thể mang trường `category` (phủ định, khác đơn vị, nguồn hết hiệu lực, kỳ giao nhau) để lọc theo nhóm. Lịch sử từng vòng, cách đo và lý do thay đổi xem trong [lich-su-phat-trien.md](lich-su-phat-trien.md).
 
-- **Cổng số trong câu hỏi** (`research.rank`). Nếu câu hỏi có một con số thì đoạn trả lời phải chứa đúng số đó. Trước đây câu "Độ dẫn nhiệt của YSZ ở 2000 °C" lại trích dòng nói về 1000 °C.
-- Thêm 17 mẫu vào `train.json` và 11 mẫu vào `demo_business/rag/train.json`. Thêm 27 câu đánh giá viết tay, gồm cả câu ngoài phạm vi có nhiều từ trùng với nguồn.
-- Thêm `evaluate_rag.py --save-weights`, để đo và ghi `.localqa_weights.json` trong cùng một lần chạy. Khi chạy kèm `--strict`, lệnh chỉ ghi nếu không còn câu nào sai.
-
-**Đo khách quan.** Một phần mẫu train vòng 2 được viết sau khi đã xem lỗi eval, nên bảng trên lạc quan hơn thực tế. Sau khi chốt train, chúng tôi chạy một lô 16 câu mới hoàn toàn. Kết quả: `data/` tìm đúng 4/6, `demo_business/rag/` tìm đúng 2/5, không có câu nào trả nhầm, và từ chối đúng 5/5. Con số này phản ánh sát hơn chất lượng với cách hỏi chưa từng gặp.
+**Đo khách quan R2.** Một lô 23 câu mới được chạy bằng cả code R1.1 lẫn code R2. Hai bản cho **kết quả giống nhau**: tìm đúng 10/14, trả nhầm 1, từ chối đúng 7/7, mâu thuẫn 1/2. Nghĩa là các quy tắc R2 sửa được những ca đã biết mà không làm hỏng câu nào, nhưng chưa giúp gì thêm với cách hỏi chưa gặp.
 
 ### Khoảng trống đã biết
 
-`eval/rag_eval_gaps.json` và `demo_business/rag/eval_gaps.json` chứa các câu hệ thống còn trả lời sai. Hai tệp này **không** chạy trong `--strict` hay `accept_v1.py`, nhưng nên đo sau mỗi thay đổi và chuyển một câu sang tập chính khi nó đã đạt:
+`eval/rag_eval_gaps.json` (7 câu) và `demo_business/rag/eval_gaps.json` (9 câu) chứa các câu hệ thống còn trả lời sai. Hai tệp này **không** chạy trong `--strict` hay `accept_v1.py`, nhưng nên đo sau mỗi thay đổi và chuyển một câu sang tập chính khi nó đã đạt:
 
 ```bash
 python3 evaluate_rag.py --eval-file eval/rag_eval_gaps.json
@@ -52,10 +48,12 @@ python3 evaluate_rag.py --data-dir demo_business/rag \
     --train-file demo_business/rag/train.json --eval-file demo_business/rag/eval_gaps.json
 ```
 
-Hiện có 8 câu bị từ chối nhầm. Nguyên nhân là câu hỏi dùng từ không có trong nguồn và cũng chưa được học, nên cổng `MIN_EXPLAINED` chặn lại. Ngoài ra còn hai lỗi cần ưu tiên:
+Các lỗi cần ưu tiên:
 
-- **Trả nhầm:** câu "An Phú dùng phiên bản định nghĩa chỉ số nào" trích `data_handling.md:13` thay vì `metric_definitions.md:3`. Đúng dòng bị cổng chặn, còn dòng sai lại có nhiều từ trùng hơn.
-- **Bỏ sót mâu thuẫn:** câu "Sen cho tải tệp lớn tối đa bao nhiêu MB" chỉ tìm được dòng 50 MB. Dòng 100 MB trong changelog không qua ngưỡng xếp hạng, nên audit không có gì để so.
+- **Trả nhầm vì mất từ phủ định:** câu "Tỷ lệ thắng khi không có lead thì sao" trích `glossary.md:9`. Từ "không" nằm trong `STOP`, nên câu hỏi chỉ còn "tỷ lệ thắng lead".
+- **Từ chối nhầm câu hỏi theo kỳ** (3 câu): nguyên nhân là cổng số, vì dòng định nghĩa không chứa "tháng 10" hay "tháng 11".
+- **Báo mâu thuẫn nhầm:** câu "Hóa đơn issued nghĩa là gì".
+- Các câu còn lại bị từ chối nhầm vì dùng từ chưa có trong nguồn và chưa được học.
 
 Kết quả trên chạy không dùng Ollama. Xem [nghiệm thu V1](nghiem-thu.md) để chạy lại và kiểm tra riêng báo cáo SQL.
 
