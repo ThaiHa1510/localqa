@@ -1,4 +1,6 @@
-# R6: E5 làm bước dự phòng khi V1 từ chối (thí nghiệm, chưa vào ứng dụng)
+# R6: E5 làm bước dự phòng khi V1 từ chối (thí nghiệm)
+
+Từ R7, quy tắc này nằm trong [semantic.py](../../semantic.py) (`app.py`/`evaluate_rag.py --semantic`) và cho đúng các số dưới đây. Các script giữ lại để đối chiếu.
 
 Quy tắc đã chốt trước khi chạy lô niêm phong:
 

@@ -21,6 +21,9 @@ def main():
     parser.add_argument('question',nargs='?')
     parser.add_argument('--train',action='store_true')
     parser.add_argument('--model')
+    parser.add_argument('--semantic', metavar='E5_DIR',
+                        help='Bật bước dự phòng ngữ nghĩa khi không khớp từ khóa (cần .venv-rag và '
+                             'snapshot multilingual-e5-small). Câu trả lời theo đường này luôn kèm cảnh báo.')
     parser.add_argument('--data-dir', type=Path, default=ROOT / 'data',
                         help='Thư mục .md/.txt dùng làm kho RAG local.')
     parser.add_argument('--train-file', type=Path, default=ROOT / 'train.json',
@@ -43,13 +46,21 @@ def main():
     if weights and set(weights)!=set(docs):
         print('Nguồn thay đổi, bỏ qua trọng số cũ. Hãy chạy lại --train.')
         weights = {}
+    fallback = None
+    if args.semantic:
+        import semantic
+        fallback = semantic.load(args.semantic)
     while True:
         q = args.question or input('Hỏi (Enter để thoát) > ').strip()
         if not q:
             break
         hits = rank(q,docs,weights)
-        ids = select(q,hits,docs,args.model)
-        print(audit(ids,hits,docs,read_docs(folder)))
+        current = read_docs(folder)
+        if not hits and fallback and current == docs:
+            print(fallback.answer(q,docs))
+        else:
+            ids = select(q,hits,docs,args.model)
+            print(audit(ids,hits,docs,current))
         if args.question:
             break
 
@@ -58,3 +69,5 @@ if __name__=='__main__':
         main()
     except (OSError,ValueError,KeyError,TypeError) as e:
         raise SystemExit(f'Dừng xử lý, kiểm tra dữ liệu hoặc Ollama: {e}')
+    except ImportError as e:
+        raise SystemExit(f'--semantic cần môi trường .venv-rag (semantic-requirements.txt): {e}')

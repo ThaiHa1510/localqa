@@ -65,6 +65,53 @@ python3 accept_v1.py
 
 ---
 
+## R7 · 2026-12-23 · Đưa dự phòng ngữ nghĩa vào ứng dụng (`--semantic`)
+
+**Ảnh chụp:** `r7-semantic` (trước: `r6-e5-du-phong`) · **Git:** commit "R7: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** người dùng chọn hướng (a) sau R6: đưa quy tắc R6 vào ứng dụng thành tùy chọn bật bằng tay, câu trả lời luôn kèm cảnh báo. **Không đổi quy tắc**, nên vòng này không cần lô niêm phong mới. Tiêu chí: kết quả phải trùng với thí nghiệm R6.
+
+**Thay đổi**
+- Thêm [semantic.py](../semantic.py), gồm `Fallback(encoder, reader, verifier)`, `number_gated`, `NOTE` và `load(e5_dir)`. Logic chỉ dùng Python thuần. E5 và mlx chỉ được nạp trong `load()`.
+- `app.py --semantic E5_DIR`: chỉ chạy khi `rank` rỗng và kho không đổi giữa chừng. Nếu thiếu mlx hoặc E5 thì báo cần `.venv-rag`.
+- `evaluate_rag.py --semantic E5_DIR`: áp dụng cho lần chạy sau huấn luyện và cho `--train-recall`. Lần "trước huấn luyện" vẫn chỉ dùng từ khóa.
+- Thêm `semantic-requirements.txt` (`rag-requirements.txt` + mlx 0.29.3 + mlx-lm 0.29.1), cài vào `.venv-rag`, để E5 và Qwen chạy chung một môi trường. Với transformers 5.27, mlx-lm cho cùng kết quả như trong `.venv`.
+- `test_local.py`: thêm 5 test với encoder, reader và verifier giả (22 test). Các test kiểm: câu trả lời là dòng nguyên văn kèm NOTE; reader phải chọn `[1]` và verifier phải đồng ý; cổng số chặn trước khi gọi model; `related` biến câu trả lời thành báo mâu thuẫn; dự phòng chỉ chạy khi `rank` rỗng.
+- `history.py` theo dõi thêm `semantic.py`. README và kien-truc có thêm phần mô tả.
+- Không sửa `research.py`, `audit.py`, `accept_v1.py`, CI, trọng số hay dữ liệu.
+
+**Kiểm chứng**
+- `python3 -m unittest test_local`: 22/22. Chạy được cả trong `.venv-rag`.
+- `accept_v1.py` qua trong venv sạch không có numpy (giống CI).
+- `evaluate_rag.py --semantic models/multilingual-e5-small --train-recall` trên mọi tập dev và hai lô R6, chạy bằng `.venv-rag/bin/python`.
+- Thử tay `app.py`, cả khi có và không có `--semantic`. Chạy `--semantic` bằng `python3` (không có mlx) cho thông báo lỗi rõ ràng.
+
+**Kết quả** (`evaluate_rag --semantic`; trùng từng số với R6)
+
+| Tập | Tìm đúng | Trả nhầm | Từ chối đúng | Mâu thuẫn | Train recall |
+|---|---|---|---|---|---|
+| `data/` hồi quy | 32/32 | 0 | 21/22 | 5/5 | 47/47 |
+| `data/` gaps · R4 | 6/6 · 10/14 | 0 · 0 | – · 7/7 | 0/1 · 0/3 | |
+| `data/` R6 (đã mở niêm phong) | 11/16 | 0 | 7/8 | 0/2 | |
+| CRM hồi quy | 32/32 | 0 | 14/14 | – | 37/37 |
+| CRM gaps · R4 | 3/8 · 8/14 | 0 · 0 | – · 7/8 | | |
+| CRM R6 (đã mở niêm phong) | 6/17 | 0 | 8/9 | | |
+
+`evaluate_rag` tính câu trả lời cho câu cần từ chối vào ô "từ chối đúng", không vào "trả nhầm". Vì vậy các câu nguy hiểm nằm ở những ô thiếu so với tối đa: 21/22, 7/8 và 8/9. Trong đó, câu "pyrochlore" ở R6 `data/` là lỗi có từ trước của V1.
+
+Thời gian: hai lô R6 (52 câu), kể cả nạp E5 và hai model mlx, mất khoảng 25 giây trên M4 Max.
+
+**Còn mở**
+- Kiểu nhầm "đúng chủ đề, không trả lời điều được hỏi" vẫn còn: "Sổ tay 1.4 còn hiệu lực không", "Trưởng vùng sales có được xem tên khách hàng…".
+- Bước dự phòng không báo được mâu thuẫn khi câu hỏi diễn đạt khác.
+- Lỗi V1 "pyrochlore" chưa sửa. Hai bộ R6 vì thế chưa vào `accept_v1.py`.
+- `--semantic` chưa được kiểm trong CI (CI không có model). Mọi thay đổi `semantic.py` phải chạy lại bảng trên bằng tay.
+- Thời gian chạy và RAM của hai bản Qwen (khoảng 2 × 2,3 GB) chưa đo kỹ.
+
+**Rollback:** `python3 history.py restore r6-e5-du-phong`, hoặc `git revert` commit R7. Mặc định ứng dụng không đổi hành vi, vì `--semantic` tắt.
+
+---
+
 ## R6 · 2026-12-23 · E5 làm bước dự phòng khi V1 từ chối (thí nghiệm)
 
 **Ảnh chụp:** `r6-e5-du-phong` (trước: `r5.1-do-e5`) · **Git:** commit "R6: …" trên `main`

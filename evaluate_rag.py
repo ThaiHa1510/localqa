@@ -14,6 +14,7 @@ Chạy:
   python3 evaluate_rag.py --strict --save-weights   # đo rồi ghi .localqa_weights.json
   python3 evaluate_rag.py --strict --train-recall    # thêm: câu đã dạy phải trả đúng
   python3 evaluate_rag.py --eval-file eval/rag_eval_gaps.json --fail-on-dangerous
+  .venv-rag/bin/python evaluate_rag.py --semantic models/multilingual-e5-small   # + dự phòng ngữ nghĩa
 """
 import argparse, json
 from pathlib import Path
@@ -41,14 +42,17 @@ def first_citation(text):
     ref, _, body = head[1:].partition('] ')
     return ref.rsplit(':', 1)[0], body
 
-def run(items, docs, weights, model=None):
+def run(items, docs, weights, model=None, fallback=None):
     stats = dict(total=0, correct=0, wrong_answer=0, false_refuse=0,
                  refuse_ok=0, refuse_fail=0, conflict_ok=0, conflict_fail=0)
     failures = []
     for item in items:
         stats['total'] += 1
         hits = rank(item['question'], docs, weights)
-        text = audit(select(item['question'], hits, docs, model), hits, docs, docs)
+        if not hits and fallback:
+            text = fallback.answer(item['question'], docs)
+        else:
+            text = audit(select(item['question'], hits, docs, model), hits, docs, docs)
         got = outcome(text)
         expect = item.get('expect', 'answer')
         if expect == 'answer':
@@ -87,6 +91,8 @@ def main():
     parser.add_argument('--train-file', type=Path, default=ROOT / 'train.json')
     parser.add_argument('--eval-file', type=Path, default=ROOT / 'eval' / 'rag_eval.json')
     parser.add_argument('--model', help='Tên model Ollama (tùy chọn) để chọn đoạn.')
+    parser.add_argument('--semantic', metavar='E5_DIR',
+                        help='Thêm bước dự phòng ngữ nghĩa (semantic.py) cho lần chạy sau huấn luyện.')
     parser.add_argument('--strict', action='store_true',
                         help='Thoát với mã lỗi 1 nếu còn câu sai sau huấn luyện.')
     parser.add_argument('--save-weights', nargs='?', const=True, type=Path, metavar='PATH',
@@ -108,11 +114,15 @@ def main():
     print(f'{len(docs)} đoạn, {len(train)} mẫu huấn luyện, {len(items)} câu đánh giá\n')
     report('Trước huấn luyện (chỉ từ khóa)', *run(items, docs, {}, args.model))
     weights = fit(docs, train)
-    stats, failures = run(items, docs, weights, args.model)
-    report('Sau huấn luyện (perceptron)', stats, failures)
+    fallback = None
+    if args.semantic:
+        import semantic
+        fallback = semantic.load(args.semantic)
+    stats, failures = run(items, docs, weights, args.model, fallback)
+    report('Sau huấn luyện (perceptron' + (' + dự phòng ngữ nghĩa)' if fallback else ')'), stats, failures)
     bad = bool(failures)
     if args.train_recall:
-        train_stats, train_failures = run(train, docs, weights, args.model)
+        train_stats, train_failures = run(train, docs, weights, args.model, fallback)
         report('Câu huấn luyện (đã dạy, phải trả đúng)', train_stats, train_failures)
         bad = bad or bool(train_failures)
     if args.fail_on_dangerous:

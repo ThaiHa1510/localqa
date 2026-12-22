@@ -44,6 +44,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 | Đường dẫn | Vai trò |
 |---|---|
 | [app.py](app.py) | Giao diện dòng lệnh: nạp kho, huấn luyện, hỏi đáp, gọi Ollama nếu có `--model` |
+| [semantic.py](semantic.py) | Bước dự phòng ngữ nghĩa khi V1 từ chối (`--semantic`): E5 + Qwen/LoRA, vẫn trích nguyên văn |
 | [processor.py](processor.py) | Đọc `.md`/`.txt`, tách mỗi dòng thành một đoạn, tách từ, danh sách từ dừng |
 | [research.py](research.py) | Xếp hạng đoạn (độ phủ từ khóa có trọng số IDF) và perceptron học từ mẫu |
 | [audit.py](audit.py) | Kiểm tra mã trích dẫn, phát hiện mâu thuẫn số liệu, cảnh báo nguồn chỉ nêu khả năng |
@@ -90,6 +91,21 @@ python3 app.py --model qwen2.5:3b "Sen lưu bản sao lưu bao lâu"
 
 Ứng dụng gửi câu hỏi và tối đa 5 đoạn ứng viên tới Ollama **trên máy** (`127.0.0.1:11434`). Model chỉ được chọn mã đoạn, không được viết câu trả lời. Sau đó audit vẫn đọc lại nguồn rồi mới trích nguyên văn. Nếu Ollama lỗi, hãy chạy lại mà không có `--model`. Với tài liệu riêng tư, chỉ dùng model chạy local.
 
+## Dự phòng ngữ nghĩa: `--semantic` (tùy chọn, tắt mặc định)
+
+Khi câu hỏi không khớp từ khóa (từ mượn, văn nói), V1 từ chối. `--semantic` cho thêm một bước dự phòng: E5 tìm 3 đoạn gần nghĩa nhất, Qwen + adapter LoRA chọn đoạn, model gốc kiểm chứng lại, rồi audit trích **nguyên văn** dòng nguồn. Câu trả lời theo đường này luôn kèm dòng "Lưu ý: đoạn này được tìm theo ngữ nghĩa…".
+
+```bash
+# một lần, cần mạng: Python 3.12 trên Apple Silicon, khoảng 470 MB model E5 và PyTorch
+uv venv --python 3.12 .venv-rag && uv pip install --python .venv-rag/bin/python -r semantic-requirements.txt
+# tải E5 vào models/multilingual-e5-small: xem docs/danh-gia.md
+.venv-rag/bin/python app.py "Ticket gấp thì bao lâu bên support trả lời" --semantic models/multilingual-e5-small
+# [sen_handbook.md:11] … phản hồi yêu cầu khẩn cấp trong vòng 4 giờ làm việc.
+# Lưu ý: đoạn này được tìm theo ngữ nghĩa …
+```
+
+Trên lô câu niêm phong R6, bước này nâng số câu tìm đúng từ 4/33 lên 17/33, nhưng thêm 1 câu trả nhầm trên 52 câu: dòng đúng chủ đề nhưng không trả lời điều được hỏi. **Luôn đọc lại câu trả lời có dòng Lưu ý.** Cần thêm `adapters/localqa-v2` (xem phần LoRA) và model `mlx-community/Qwen3-4B-Instruct-2507-4bit` trong cache Hugging Face. Ứng dụng chạy offline, không tải gì.
+
 ## Thu thập bằng chứng web
 
 ```bash
@@ -131,7 +147,7 @@ Tháng 11/2026 phải ra đúng: 5 lead mới, doanh thu chưa VAT 350.000.000 V
 
 ## Giới hạn cần biết
 
-- Retriever dựa trên từ khóa và trọng số học được, không hiểu ngữ nghĩa. Nó bỏ lỡ cách hỏi dùng từ đồng nghĩa chưa có trong `train.json`. Khi đó hãy thêm mẫu.
+- Retriever mặc định dựa trên từ khóa và trọng số học được, không hiểu ngữ nghĩa. Nó bỏ lỡ cách hỏi dùng từ đồng nghĩa chưa có trong `train.json`. Khi đó hãy thêm mẫu, hoặc bật `--semantic` và chấp nhận phải kiểm tra lại câu trả lời có cảnh báo.
 - Mỗi câu hỏi quét toàn bộ kho, phù hợp với kho cỡ vài nghìn dòng.
 - Phát hiện mâu thuẫn chỉ so chuỗi chữ số. Nó có thể cảnh báo nhầm khi các nguồn ghi ngày khác nhau, và bỏ sót mâu thuẫn viết bằng chữ hoặc khác đơn vị.
 - Trích đúng nguyên văn vẫn có thể sai ngữ cảnh nếu nguồn sai. Chỉ nạp nguồn tin cậy.

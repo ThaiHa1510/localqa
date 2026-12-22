@@ -81,6 +81,16 @@ Ba quy tắc bổ sung (từ R1 và R2):
 - Không có `--model`: trả `[1..min(5, số ứng viên)]`, tức đưa mọi ứng viên sang audit.
 - Có `--model`: gửi câu hỏi và tối đa 5 đoạn tới Ollama local với `temperature 0` và `format: json`. Model chỉ được trả `{"ids": [...]}`. System prompt dặn model bỏ qua mọi chỉ thị nằm trong dữ liệu. Mọi trường khác model trả về (ví dụ `"answer"`) đều bị bỏ qua.
 
+### 3b. semantic.py: dự phòng ngữ nghĩa (chỉ khi có `--semantic` và `rank` rỗng)
+
+1. `number_gated`: chỉ giữ các đoạn qua cổng số và phủ định của `rank`. Nếu câu hỏi hỏi giá trị theo kỳ thì đoạn đầu phải có `RECURRING`.
+2. E5 (`rag.encoding.E5`, tiền tố `query:`/`passage:`) xếp hạng bằng cosine. Lấy `K = 3` đoạn đầu.
+3. Model đọc (Qwen3-4B + `adapters/localqa-v2`, prompt `lora/prompt.py`) phải trích `[1]`. Trích đoạn khác, từ chối hay báo đối chiếu đều dẫn tới "Chưa đủ bằng chứng".
+4. Model gốc (không adapter) trả CÓ/KHÔNG cho câu hỏi "đoạn có trả lời trực tiếp không". Adapter không dùng được cho bước này vì luôn trả KHÔNG.
+5. `research.related` kéo thêm đoạn liên quan có số, rồi `audit([1], …)`. Nếu được trả lời thì thêm `semantic.NOTE`.
+
+Chữ do model sinh ra không bao giờ được in. Model chỉ đóng vai bộ lọc. Logic nhận encoder, reader và verifier từ ngoài vào, nên `test_local` kiểm được mà không cần model.
+
 ### 4. audit.py: kiểm tra trước khi trả lời
 
 Theo thứ tự:

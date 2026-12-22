@@ -77,9 +77,15 @@ rm -rf models/multilingual-e5-small/.cache
 .venv-rag/bin/python compare_retrievers.py --eval-file eval/independent_r4.json --e5 models/multilingual-e5-small [--top1]
 ```
 
-### E5 làm bước dự phòng (R6, thí nghiệm)
+### E5 làm bước dự phòng (R6, `--semantic` từ R7)
 
-[experiments/r6_e5_du_phong/](../experiments/r6_e5_du_phong/README.md) giữ nguyên V1, và chỉ khi V1 từ chối mới dùng E5 + Qwen/LoRA đọc + model gốc kiểm chứng. Trên lô niêm phong R6 (52 câu): tìm đúng **17/33** so với 4/33 của V1, nhưng thêm **1 câu trả nhầm**. Vì vậy chưa bật trong ứng dụng. Chi tiết xem [lich-su-phat-trien.md](lich-su-phat-trien.md), mục R6.
+[experiments/r6_e5_du_phong/](../experiments/r6_e5_du_phong/README.md) giữ nguyên V1, và chỉ khi V1 từ chối mới dùng E5 + Qwen/LoRA đọc + model gốc kiểm chứng. Trên lô niêm phong R6 (52 câu): tìm đúng **17/33** so với 4/33 của V1, nhưng thêm **1 câu trả nhầm**. Từ R7, bước này có trong ứng dụng dưới dạng tùy chọn `--semantic` ([semantic.py](../semantic.py)), tắt mặc định và luôn kèm cảnh báo. Đo bằng:
+
+```bash
+.venv-rag/bin/python evaluate_rag.py --eval-file eval/independent_r6.json --semantic models/multilingual-e5-small
+```
+
+Chi tiết xem [lich-su-phat-trien.md](lich-su-phat-trien.md), mục R6 và R7.
 
 ### Khoảng trống đã biết
 

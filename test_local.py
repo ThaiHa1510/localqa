@@ -114,3 +114,67 @@ class Tests(unittest.TestCase):
     def test_missing(self):
         with self.assertRaises(ValueError):
             fit(self.d,[dict(question='Sen',source='a.md',quote='999')])
+
+
+class SemanticFallback(unittest.TestCase):
+    """semantic.py với encoder/reader/verifier giả: không cần numpy hay model."""
+    d={'a':('h.md',1,'Sen lưu bản sao lưu 30 ngày'),
+       'b':('h.md',2,'Sen hỗ trợ nhập tệp CSV'),
+       'c':('h.md',3,'Gói Doanh nghiệp có SSO qua SAML')}
+
+    class Enc:
+        # Mỗi chiều là một "khái niệm"; từ đồng nghĩa trỏ cùng chiều, như một encoder ngữ nghĩa.
+        dims=[('backup','sao lưu'),('csv','file','tệp'),('sso','đăng nhập')]
+        def encode(self,texts,query=False):
+            out=[]
+            for t in texts:
+                v=[float(any(w in t.lower() for w in ws)) for ws in self.dims]
+                n=sum(x*x for x in v)**0.5 or 1
+                out.append([x/n for x in v])
+            return out
+
+    def fb(self,reader=lambda q,s:1,verifier=lambda q,t:True):
+        import semantic
+        self.seen=[]
+        def spy(q,sources):
+            self.seen.append(sources)
+            return reader(q,sources)
+        return semantic.Fallback(self.Enc(),spy,verifier)
+
+    def test_answer_is_verbatim_line_with_note(self):
+        import semantic
+        from evaluate_rag import outcome,first_citation
+        text=self.fb().answer('Backup giữ mấy hôm',self.d)
+        self.assertEqual(outcome(text),'answer')
+        self.assertEqual(first_citation(text),('h.md','Sen lưu bản sao lưu 30 ngày'))
+        self.assertTrue(text.endswith(semantic.NOTE))
+        self.assertEqual(self.seen[0][0],('h.md:1','Sen lưu bản sao lưu 30 ngày'))
+
+    def test_reader_must_pick_top_and_verifier_must_agree(self):
+        for reader,verifier in [(lambda q,s:2,lambda q,t:True),(lambda q,s:'refuse',lambda q,t:True),
+                                (lambda q,s:'conflict',lambda q,t:True),(lambda q,s:1,lambda q,t:False)]:
+            self.assertEqual(self.fb(reader,verifier).answer('Backup giữ mấy hôm',self.d),'Chưa đủ bằng chứng.')
+
+    def test_number_gate_applies_to_candidates(self):
+        fb=self.fb()
+        self.assertEqual(fb.answer('Backup có giữ 60 ngày không',self.d),'Chưa đủ bằng chứng.')
+        self.assertEqual(self.seen,[])   # không đoạn nào qua cổng số: model không được gọi
+
+    def test_related_passage_turns_answer_into_conflict(self):
+        d=dict(self.d,b=('c.md',1,'Sen lưu bản sao lưu 60 ngày'))
+        text=self.fb().answer('Sen lưu bản sao lưu backup mấy hôm',d)
+        self.assertTrue(text.startswith('Các đoạn có số liệu khác nhau'))
+
+    def test_fallback_only_runs_when_rank_is_empty(self):
+        from evaluate_rag import run
+        class Only:
+            calls=[]
+            def answer(self,q,docs):
+                self.calls.append(q)
+                return 'Chưa đủ bằng chứng.'
+        f=Only()
+        items=[dict(question='Sen lưu bản sao lưu bao lâu',source='h.md',quote='30 ngày'),
+               dict(question='Backup giữ mấy hôm',expect='refuse')]
+        stats,_=run(items,self.d,{},None,f)
+        self.assertEqual(f.calls,['Backup giữ mấy hôm'])
+        self.assertEqual((stats['correct'],stats['refuse_ok']),(1,1))

@@ -1,0 +1,5 @@
+# Bước dự phòng ngữ nghĩa (app.py / evaluate_rag.py --semantic), Python 3.12, Apple Silicon.
+# E5 (sentence-transformers) và Qwen + LoRA (mlx-lm) trong cùng môi trường .venv-rag.
+-r rag-requirements.txt
+mlx==0.29.3
+mlx-lm==0.29.1
