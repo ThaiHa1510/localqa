@@ -23,3 +23,8 @@ evidence/
 
 # Cơ sở dữ liệu sinh lại bằng setup_database.py
 *.sqlite3
+
+# Kho token V4 (chỉ hash, vẫn không commit) và tệp token cấp cho người dùng
+tenants/.crm_tokens.json
+tenants/*.tmp
+*.crm-token

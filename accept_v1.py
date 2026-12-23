@@ -45,6 +45,12 @@ if __name__=='__main__':
         run('demo_business/run_report.py','--db',db,'--verify',p/'nov.json')
         # V4: định tuyến sang công cụ có schema. Bộ dev phải đạt hết; bộ độc lập R10 không
         # được có câu nguy hiểm (chạy sai công cụ/tham số, hoặc chạy khi phải hỏi lại/từ chối).
-        run('evaluate_tools.py','--db',db,'--eval-file','eval/tools_dev.json','--strict')
-        run('evaluate_tools.py','--db',db,'--eval-file','eval/tools_independent_r10.json','--fail-on-dangerous')
+        # R11: tenant thứ hai (Hòa Lạc) trên CSDL tạm. R10 đã mở và sửa nên chạy --strict;
+        # R11 đã mở nhưng còn 3 câu bỏ lỡ an toàn, nên chỉ chặn câu nguy hiểm.
+        hl=p/'hoa_lac.db'
+        run('crm_tenants.py','create','hoa-lac',hl)
+        tools=['--db',db,'--tenant-db',f'hoa-lac={hl}']
+        run('evaluate_tools.py',*tools,'--eval-file','eval/tools_dev.json','--strict')
+        run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r10.json','--strict')
+        run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r11.json','--fail-on-dangerous')
     print('PASS · V1 offline')

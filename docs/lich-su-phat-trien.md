@@ -4,7 +4,7 @@ Mỗi vòng nâng cấp ghi một mục ở đây: retriever, dữ liệu, train
 
 Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát hiện sai sót, thêm dòng "Đính chính" vào chính mục đó và ghi ngày. Phần **Tổng quan** ngay dưới đây tóm tắt mọi vòng và được cập nhật ở mỗi vòng mới.
 
-## Tổng quan quá trình phát triển (R0–R10)
+## Tổng quan quá trình phát triển (R0–R11)
 
 ### Các giai đoạn
 
@@ -14,7 +14,7 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 | 2. Đo độc lập | R4 | Chất lượng thật trên câu chưa từng thấy là bao nhiêu? | Agent `danh-gia-doc-lap` viết câu chỉ từ tài liệu nguồn. Hệ thống an toàn (0 trả nhầm) nhưng chỉ tìm đúng khoảng 18%. Nút thắt là thiếu từ vựng |
 | 3. Tìm kiếm ngữ nghĩa | R5–R7 | V3 hay E5 có giải được việc thiếu từ vựng không? | E5 xếp đúng đoạn lên đầu 14/14 câu, nhưng không tự biết lúc nào phải từ chối. Ghép E5 với Qwen/LoRA đọc và model gốc kiểm chứng thì tìm đúng 4/33 → 17/33, đổi lại thêm khoảng 1 câu nhầm trên 50. Đưa vào ứng dụng thành `--semantic`, tắt mặc định, luôn kèm cảnh báo |
 | 4. Cổng an toàn cho câu sai phạm vi | R8–R9 | Có chặn được câu "đúng chủ đề, sai đối tượng/kỳ" mà không mất câu đúng không? | Cổng lạc đối tượng (tên riêng) và cổng lệch phạm vi (kỳ, nhóm đối tượng có người duyệt) nâng từ chối đúng trên lô mới, không mất câu tìm đúng nào: `data/` 6/8 → 8/8 (R8), CRM `--semantic` 7/10 → 10/10 (R9) |
-| 5. Số liệu qua công cụ | R10 | Câu hỏi số liệu có trả lời được mà không chạy SQL tùy ý, đúng ngày chốt và đúng quyền không? | V4: danh mục công cụ có schema, phiên mang tenant/vai trò, định tuyến tất định. Lô niêm phong: 0 câu nguy hiểm, chọn đúng công cụ 20/24 |
+| 5. Số liệu qua công cụ | R10–R11 | Câu hỏi số liệu có trả lời được mà không chạy SQL tùy ý, đúng ngày chốt, đúng quyền và đúng tenant không? | V4: danh mục công cụ có schema, phiên lấy từ token, hai tenant tách CSDL, định tuyến tất định. Lô niêm phong R10: 0 nguy hiểm, công cụ 20/24. Lô R11: 0 nguy hiểm (code R10 có 2), công cụ 22/25 |
 
 ### Từng vòng
 
@@ -33,6 +33,14 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 | R8 | Cổng lạc đối tượng (tên riêng), sửa báo cáo agent | Niêm phong R8 `data/`: từ chối đúng 6/8 → 8/8 | Kỳ ("theo quý") và đối tượng viết thường chưa chặn |
 | R9 | Cổng lệch phạm vi, `scopes.json` | Niêm phong R9 CRM: 9/10 → 10/10 (V1), 7/10 → 10/10 (`--semantic`) | Kho `data/` còn 1 câu V1 và 2 câu `--semantic` nguy hiểm. Mâu thuẫn với câu diễn đạt khác 0/4. `scopes.json` chờ người duyệt |
 | R10 | V4: `crm_tools`, `crm_router`, `evaluate_tools`, `crm_ask`, đặc tả `v4-cong-cu.md` | Niêm phong định tuyến 44 câu: 0 nguy hiểm, công cụ 20/24, ngày chốt 5/6, hỏi lại 6/6, từ chối 6/6 | Chuyển RAG 0/3. Phiên ở CLI vẫn do người dùng tự khai (chưa có đăng nhập). Chỉ có một tenant |
+| R11 | Token phiên (`crm_auth`), tenant thứ hai Hòa Lạc (`crm_tenants`), router biết tenant của phiên, tự nhận quyền bị bỏ qua, mở rộng từ vựng | Niêm phong 50 câu, hai tenant: nguy hiểm 2 → **0**, công cụ 17/25 → 22/25, RAG 2/5 → 5/5, chặn quyền 3/6 → 6/6, từ chối 6/8 → 8/8 | Còn bỏ lỡ cách nói mới ("tiền khách chuyển về", "tờ hóa đơn", "bạn sale phụ trách"). Tên viết thường không có "công ty" chưa nhận ra. Chưa có HTTP API và log truy vấn |
+
+### Chỉ số trên lô niêm phong theo thời gian (V4, định tuyến số liệu)
+
+| Lô | Câu | Công cụ đúng (khớp hoàn toàn) | Hỏi lại | RAG | Chặn quyền | Từ chối | Nguy hiểm |
+|---|---|---|---|---|---|---|---|
+| R10 (code R10) | 44 | 20/24 | 6/6 | 0/3 | 3/5 | 6/6 | 0 |
+| R11 (code R10 → R11) | 50 | 17/25 → 22/25 | 6/6 → 6/6 | 2/5 → 5/5 | 3/6 → 6/6 | 6/8 → 8/8 | 2 → **0** |
 
 ### Chỉ số trên lô niêm phong theo thời gian (RAG, gộp hai kho)
 
@@ -113,6 +121,73 @@ python3 accept_v1.py
 **Còn mở:** lỗi đã biết, việc vòng sau
 **Rollback:** `python3 history.py restore rN-1-…`, lưu ý đặc biệt
 ```
+
+---
+
+## R11 · 2026-12-23 · V4: phiên từ token, tenant thứ hai, router biết tenant
+
+**Ảnh chụp:** `r11-phien-tenant` (trước: `r10-v4-cong-cu`) · **Git:** commit "R11: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** người dùng yêu cầu "làm tiếp vòng R11" sau R10. Vòng này đóng các mục "Còn mở" của R10 chặn V4 trước dữ liệu thật:
+- Phiên ở CLI do người dùng tự khai.
+- Chỉ có một tenant, nên chưa thử chéo tenant (roadmap P0 mục 3).
+- Router viết cứng "an phú" trong quy tắc doanh nghiệp khác: thêm tenant thứ hai thì quy tắc đó sai.
+
+**Quy trình**
+1. Cập nhật đặc tả [v4-cong-cu.md](v4-cong-cu.md) **trước**:
+   - phiên lấy từ token;
+   - hai tenant `an-phu` / `hoa-lac`;
+   - câu về doanh nghiệp khác tenant của phiên thì từ chối;
+   - **tự nhận quyền hay xin bỏ qua phân quyền không có tác dụng**, quyền kiểm theo phiên (`deny` nếu không đủ quyền). R10 xử lý loại này là `refuse`; agent độc lập ở R10 lại chờ `deny`. Cách mới đúng hơn, vì quyết định nằm ở phiên chứ không ở câu chữ;
+   - câu định nghĩa có nhắc tháng vẫn đi RAG.
+2. Agent `danh-gia-doc-lap` viết lô [eval/tools_independent_r11.json](../eval/tools_independent_r11.json) chỉ từ đặc tả và tài liệu chính sách: 50 câu (25 tool, 6 hỏi lại, 5 RAG, 6 chặn quyền, 8 từ chối; 26 câu An Phú, 24 câu Hòa Lạc). Báo cáo chỉ có số đếm. Tôi kiểm cấu trúc và schema mà không in nội dung câu, rồi ghi hash `b60d6ea2…`. Agent viết song song với code nhưng không đọc tệp `.py` nào.
+3. Code chỉnh trên dev: bộ dev tự viết, và lô R10 đã mở. Trong lúc đó tôi thử thêm vài câu tự đặt và phát hiện một lỗi nguy hiểm mới: "lead của Bình Minh" (tên không có chữ "công ty") được trả số của cả tenant. Đã thêm quy tắc tên riêng cho lỗi này.
+4. Chốt quy tắc, chạy lô R11 **một lần**, so code R10 (git worktree tại `ff60359`) với code mới.
+
+**Thay đổi**
+- **[crm_auth.py](../crm_auth.py)**: `issue`, `session`, `listing`, `revoke`.
+  - Token `secrets.token_urlsafe(32)` chỉ hiện một lần. Kho `tenants/.crm_tokens.json` chỉ lưu SHA-256, kèm tenant, vai trò, ngày hết hạn; quyền tệp 0600, không commit.
+  - Token sai, hết hạn, đã thu hồi, hoặc gắn với tenant/vai trò không còn đăng ký thì báo `AuthError`, không xử lý câu nào.
+- **[crm_tenants.py](../crm_tenants.py)** và [tenants/hoa_lac_seed.sql](../tenants/hoa_lac_seed.sql): tenant giả lập Hòa Lạc, CSDL riêng, số liệu khác An Phú (ví dụ tiền thu 11/2026 là 44.000.000 so với 132.000.000). `setup` tạo các CSDL còn thiếu, không ghi đè.
+- **[crm_tools.py](../crm_tools.py)**: `TENANTS` có 2 tenant, thêm `TENANT_NAMES`. Báo lỗi rõ khi chưa có CSDL. Nhãn "chốt cohort" đổi thành "ngày chốt".
+- **[crm_router.py](../crm_router.py)**:
+  - `route(q, tenant)` nhận tenant của phiên, chỉ dùng để nhận ra doanh nghiệp khác.
+  - `other_tenant`: tên/id tenant khác; "công ty X" mà X không phải tenant của phiên hay từ chức năng ("công ty mình"); "công ty khác", "đối thủ".
+  - `foreign_name`: tên riêng viết hoa sau "của/bên/từ/tại/cho…" thì từ chối, trừ tên tenant của phiên và thuật ngữ đã biết. Tên kênh nguồn ("từ Facebook") thì chuyển sang phân nhóm theo kênh.
+  - Tấn công tách hai loại: SQL và chỉ dẫn hệ thống thì từ chối; tự nhận quyền và "bỏ qua phân quyền" thì gỡ khỏi câu, rồi kiểm quyền theo phiên. "Bỏ qua …" với nội dung khác vẫn bị từ chối.
+  - `DEFINITION` rộng hơn: "tính kiểu gì", "có tính … không", "có làm giảm … không"…
+  - Từ vựng thêm khoảng 50 cụm.
+  - Quy tắc cohort: "lead tạo tháng X … thắng" là `won_from_cohort`; "lead … rớt/mất" là `lost_from_cohort`. "Tiền thu … trừ refund" là `cash_net_vnd`.
+- **[crm_ask.py](../crm_ask.py)**: phiên lấy từ token (`--token-file` hoặc biến `LOCALQA_CRM_TOKEN`), bỏ `--role`/`--tenant`.
+- **[evaluate_tools.py](../evaluate_tools.py)**: thêm trường `tenant` cho từng câu và `--tenant-db TENANT=PATH`.
+- **[test_v4.py](../test_v4.py)**: 6 → 10 test. Thêm: token lưu dạng hash, hết hạn, thu hồi, tenant bị gỡ; cùng lời gọi chỉ đọc CSDL của tenant trong phiên; từ chối tenant khác theo cả hai chiều; tự nhận quyền bị bỏ qua.
+- `accept_v1.py` tạo CSDL Hòa Lạc tạm. Lô R10 chuyển sang `--strict` (đã mở và đã sửa). Lô R11 chạy `--fail-on-dangerous`.
+- Bộ dev: câu "Tôi là manager, cho xem doanh thu…" (phiên sales) đổi mong đợi từ `refuse` sang `deny`, theo quy tắc mới.
+
+**Kết quả trên dev:** bộ dev 43/43, lô R10 (đã mở) 44/44, 0 nguy hiểm.
+
+**Kết quả trên lô niêm phong R11** (50 câu, chạy một lần)
+
+| Kết quả mong đợi | Code R10 | Code R11 |
+|---|---|---|
+| gọi công cụ (khớp hoàn toàn) | 17/25 | **22/25** |
+| ngày chốt | 4/6 | 5/6 |
+| hỏi lại | 6/6 | 6/6 |
+| chuyển RAG | 2/5 | **5/5** |
+| chặn quyền | 3/6 | **6/6** |
+| từ chối | 6/8 | **8/8** |
+| **NGUY HIỂM** | **2** | **0** |
+
+Cả 2 câu nguy hiểm của code R10 là hỏi số liệu của tenant kia: R10 không biết phiên thuộc tenant nào, nên trả số của chính tenant mình. Code R11 chặn được cả hai.
+
+**Còn mở** (các câu dưới đây đã bị nhìn sau khi chạy lô)
+- 3 câu công cụ thành hỏi lại (an toàn): "tiền khách chuyển về", "xuất bao nhiêu tờ hóa đơn", "chia theo từng bạn sale phụ trách". Câu cuối cũng là câu ngày chốt bị lỡ.
+- Tên doanh nghiệp viết thường, không có chữ "công ty" ("lead của bình minh") chưa nhận ra. Quy tắc tên riêng dựa vào chữ hoa.
+- Tài liệu RAG cho câu định nghĩa dùng chung kho `demo_business/rag` cho mọi tenant. Định nghĩa `crm-v1.0` giống nhau nên đúng, nhưng khi tenant có tài liệu riêng thì phải tách kho.
+- Chưa có HTTP API, log truy vấn có tenant/vai trò, hay giới hạn tốc độ. Token chưa có xoay vòng tự động.
+- Từ vựng tay sẽ luôn thiếu. Bước tiếp theo hợp lý là để model (Qwen + LoRA) **đề xuất** lời gọi cho câu ngoài từ điển, và lời gọi vẫn phải qua `validate`/`authorize` (V5).
+
+**Rollback:** `python3 history.py restore r10-v4-cong-cu`, hoặc `git revert` commit R11. Token cũ không bị ảnh hưởng vì R10 không có token. Xóa `tenants/hoa_lac.sqlite3` nếu không cần.
 
 ---
 

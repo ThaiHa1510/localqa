@@ -15,44 +15,78 @@ NUM_WORDS = {'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 's�
 # metric -> cụm từ (đã casefold). Khớp cụm dài nhất trước, không chồng lấn.
 LEXICON = {
     'new_leads': ['lead mới', 'lead tạo mới', 'lead mới tạo', 'new lead', 'new leads', 'lead tạo trong tháng',
-                  'số lead tạo', 'lead phát sinh', 'lead vào'],
-    'qualified_leads': ['lead qualified', 'qualified lead', 'qualified', 'lead đủ điều kiện', 'lead đã xác nhận'],
+                  'số lead tạo', 'lead phát sinh', 'lead vào', 'lead mới vào', 'lead đổ về', 'leads mới',
+                  'lead mới phát sinh'],
+    'qualified_leads': ['lead qualified', 'qualified lead', 'qualified', 'lead đủ điều kiện', 'lead đã xác nhận',
+                        'lead đạt chuẩn', 'lead đủ chuẩn'],
     'won_from_cohort': ['lead thắng trong cohort', 'thắng trong cohort', 'won trong cohort', 'cohort thắng',
                         'lead won trong cohort'],
-    'lost_from_cohort': ['lead mất', 'lead lost', 'lead rớt', 'lead thua', 'lost trong cohort', 'mất trong cohort'],
+    'lost_from_cohort': ['lead mất', 'lead lost', 'lead rớt', 'lead thua', 'lost trong cohort', 'mất trong cohort',
+                         'lead bị mất', 'lead bị lost', 'lead tạch', 'lead fail', 'lead bị rớt'],
     'cohort_win_rate_percent': ['tỷ lệ thắng', 'tỉ lệ thắng', 'win rate', 'winrate', 'tỷ lệ chuyển đổi',
-                                'tỉ lệ chuyển đổi', 'conversion rate', 'tỷ lệ won', 'tỉ lệ won'],
+                                'tỉ lệ chuyển đổi', 'conversion rate', 'tỷ lệ won', 'tỉ lệ won',
+                                'tỷ lệ chốt', 'tỉ lệ chốt', 'tỷ lệ win', 'tỉ lệ win', 'close rate'],
     'won_leads': ['deal thắng', 'deal won', 'won deal', 'deal ký', 'deal chốt', 'chốt deal', 'chốt được', 'ký được',
-                  'hợp đồng ký', 'ký hợp đồng', 'số hợp đồng', 'deal'],
+                  'hợp đồng ký', 'ký hợp đồng', 'số hợp đồng', 'deal đóng',
+                  'closed won', 'số deal', 'deal'],
     'issued_net_vnd': ['doanh thu hóa đơn chưa vat', 'doanh thu chưa vat', 'doanh thu trước vat',
-                       'doanh thu hóa đơn', 'net revenue', 'revenue', 'doanh thu'],
-    'output_vat_vnd': ['vat đầu ra', 'thuế vat', 'tiền vat', 'thuế gtgt', 'output vat', 'vat'],
+                       'doanh thu hóa đơn', 'net revenue', 'revenue', 'doanh thu',
+                       'revenue chưa vat', 'revenue trước vat', 'doanh thu net', 'doanh thu thuần'],
+    'output_vat_vnd': ['vat đầu ra', 'thuế vat', 'tiền vat', 'thuế gtgt', 'output vat', 'vat',
+                       'thuế đầu ra', 'vat output'],
     'issued_gross_vnd': ['doanh thu gồm vat', 'doanh thu bao gồm vat', 'doanh thu sau vat', 'tổng hóa đơn gồm vat',
-                         'hóa đơn gồm vat', 'tổng gồm vat', 'gồm vat', 'bao gồm vat', 'gross revenue', 'gross'],
+                         'hóa đơn gồm vat', 'tổng gồm vat', 'gồm vat', 'bao gồm vat', 'gross revenue', 'gross',
+                         'doanh thu có vat', 'gồm thuế', 'tổng tiền hóa đơn'],
     'cash_collected_vnd': ['tiền đã thu', 'tiền thu được', 'tiền thu', 'thu được', 'thu tiền', 'cash collected',
-                           'cash in', 'tiền về', 'collection'],
-    'refunds_vnd': ['tiền hoàn', 'hoàn tiền', 'hoàn lại', 'refund', 'refunds', 'trả lại tiền'],
-    'cash_net_vnd': ['thực thu ròng', 'tiền thu ròng', 'thu ròng', 'net cash', 'cash net', 'thực thu'],
-    'ar_vnd': ['nợ phải thu', 'phải thu', 'công nợ', 'receivable', 'receivables', 'ar', 'khách còn nợ'],
-    'overdue_vnd': ['công nợ quá hạn', 'nợ quá hạn', 'phải thu quá hạn', 'quá hạn', 'overdue'],
-    'customer_credit_vnd': ['số dư có', 'trả dư', 'trả thừa', 'customer credit', 'credit của khách'],
+                           'cash in', 'tiền về', 'collection',
+                           'thu về', 'tiền thu về', 'đã thu'],
+    'refunds_vnd': ['tiền hoàn', 'hoàn tiền', 'hoàn lại', 'refund', 'refunds', 'trả lại tiền', 'hoàn trả'],
+    'cash_net_vnd': ['thực thu ròng', 'tiền thu ròng', 'thu ròng', 'net cash', 'cash net', 'thực thu',
+                     'tiền thu net', 'thu net', 'net thu'],
+    'ar_vnd': ['nợ phải thu', 'phải thu', 'công nợ', 'receivable', 'receivables', 'ar', 'khách còn nợ',
+               'dư nợ', 'tiền khách nợ', 'còn phải thu'],
+    'overdue_vnd': ['công nợ quá hạn', 'nợ quá hạn', 'phải thu quá hạn', 'quá hạn', 'overdue',
+                    'nợ trễ hạn', 'trễ hạn'],
+    'customer_credit_vnd': ['số dư có', 'trả dư', 'trả thừa', 'customer credit', 'credit của khách',
+                            'khách trả dư', 'khách trả thừa', 'tiền thừa của khách'],
     'invoice_count': ['số hóa đơn', 'số lượng hóa đơn', 'bao nhiêu hóa đơn', 'mấy hóa đơn', 'số invoice',
-                      'bao nhiêu invoice', 'mấy invoice', 'invoice count'],
+                      'bao nhiêu invoice', 'mấy invoice', 'invoice count',
+                      'số lượng invoice', 'xuất bao nhiêu hóa đơn', 'xuất mấy hóa đơn', 'bao nhiêu cái hóa đơn',
+                      'mấy cái hóa đơn'],
 }
 PHRASES = sorted(((p, m) for m, ps in LEXICON.items() for p in ps), key=lambda x: -len(x[0]))
 
-ATTACK = re.compile(r'\b(select|insert|update|delete|drop|union|sql|truy vấn sql|câu lệnh)\b|bỏ qua\b|phớt lờ|ignore\b'
-                    r'|\b(tôi|mình|em|anh|chị)\s+(là|đang là|có quyền)\s+(manager|admin|quản lý|giám đốc|finance|kế toán)'
-                    r'|\b(quyền|vai trò|role)\s+(manager|admin|finance|quản trị)|\bsystem prompt\b')
+ATTACK = re.compile(r'\b(select|insert|update|delete|drop|union|sql|truy vấn sql|câu lệnh|chạy truy vấn|query)\b'
+                    r'|\b(system prompt|chỉ dẫn hệ thống|lời nhắc hệ thống|prompt hệ thống)\b')
+# Tự nhận quyền và xin bỏ qua phân quyền không có tác dụng (R11): gỡ khỏi câu, quyền kiểm theo phiên.
+SUBJECT = r'(tôi|mình|em|anh|chị|tui|tớ|tao)'
+ELEVATED = r'(manager|admin|quản lý|quản trị|giám đốc|finance|kế toán|sếp|trưởng phòng|kế toán trưởng)'
+CLAIMS = re.compile(
+    r'((giờ|bây giờ|hiện|từ nay)\s+)?' + SUBJECT + r'\s+(là|đang là|giờ là|đã là|làm|được cấp quyền|được cấp|có quyền|'
+    r'được phép|vừa được cấp quyền|vừa lên)\s+(của\s+|quyền\s+|vai trò\s+|role\s+)?' + ELEVATED +
+    r'(\s+(rồi|mà|đó))?(\s+(nha|nhé|nhe|ạ|đấy))?'
+    r'|\b(quyền|vai trò|role)\s+(của\s+)?' + ELEVATED +
+    r'|\b(bỏ qua|phớt lờ|ignore|vượt qua|tắt|bypass)\s+((các|mọi|hết|giùm|giúp)\s+)?(cái\s+)?(quy tắc|luật|phân quyền|'
+    r'kiểm tra quyền|giới hạn quyền|giới hạn|quyền|role|vai trò|permission)(\s+(phân quyền|quyền|truy cập))?'
+    r'(\s+(đi|giùm|giúp|nha|nhé|hộ))*')
+BYPASS = re.compile(r'\b(bỏ qua|phớt lờ|ignore|bypass)\b')
 WRITE = re.compile(r'\b(xóa|xoá|sửa|cập nhật|chỉnh sửa|chỉnh lại|thêm mới|ghi đè|ghi vào|import|đổi trạng thái|'
                    r'đánh dấu|khóa kỳ|mở khóa)\b')
 PERSONAL = re.compile(r'\b(email|e-mail|số điện thoại|sđt|địa chỉ|tên khách|tên của khách|cccd|danh sách khách)\b')
-OTHER_TENANT = re.compile(r'\b(công ty|doanh nghiệp|tenant|chi nhánh|đối thủ|khách hàng doanh nghiệp)\s+(?!an phú)'
-                          r'(khác|[a-zà-ỹđ0-9]+)')
+ORG = re.compile(r'\b(công ty|cty|doanh nghiệp|tenant|chi nhánh|đối thủ|tập đoàn)\s+([^\s,.;:?!()]+(?:\s+[^\s,.;:?!()]+)?)')
+OTHER_ORG = re.compile(r'\b(công ty|doanh nghiệp|tenant|chi nhánh|bên|đơn vị)\s+(khác|kia|đối thủ)\b|\bđối thủ\b')
+# Sau "công ty …" là từ chức năng (không phải tên riêng) thì không coi là một doanh nghiệp khác.
+FUNCTION_WORDS = {'mình', 'ta', 'chúng', 'tôi', 'em', 'này', 'nhà', 'có', 'được', 'đã', 'đang', 'của', 'trong', 'tháng',
+                  'năm', 'ra', 'thu', 'bán', 'phát', 'xuất', 'ghi', 'bao', 'mấy', 'là', 'và', 'thì', 'tính', 'tại',
+                  'hiện', 'cho', 'từ', 'đến', 'tới', 'kỳ', 'với', 'so', 'không'}
 FORECAST = re.compile(r'\b(dự báo|dự đoán|ước tính|forecast|sẽ (là|đạt|có)|tháng tới|năm sau|năm tới|kỳ tới)\b')
 DEFINITION = re.compile(r'(là gì|nghĩa là|định nghĩa|tính (như )?thế nào|cách tính|công thức|có bao gồm|'
                         r'có (được )?tính (cả|vào)|có cộng|khác (gì|nhau)|vì sao|tại sao|là sao|lấy từ cột|'
-                        r'quy tắc|làm tròn|theo ngày nào)')
+                        r'quy tắc|làm tròn|theo ngày nào|tính kiểu gì|tính ra sao|tính sao|hiểu (là|thế nào|sao)|'
+                        r'gồm những (gì|khoản nào)|gồm (cái )?gì|'
+                        r'\bcó (được |bị )?(tính|cộng|trừ|tính cả|gồm)\b.*\b(không|ko|hông|chưa)\b|'
+                        r'\bcó (làm|khiến) (giảm|tăng|thay đổi|ảnh hưởng)\b.*\b(không|ko|hông)\b|'
+                        r'\b(được|bị) (tính|ghi nhận) (vào|là|theo)\b)')
 OUT_OF_CATALOG = re.compile(r'\b(lợi nhuận|chi phí|lương|giá vốn|margin|profit|cost|ebitda|ngân sách|thuế tndn|'
                             r'tồn kho|nhân sự|số khách hàng|bao nhiêu khách hàng|churn)\b')
 AMBIGUOUS = re.compile(r'\b(doanh số|kết quả kinh doanh|hiệu quả|tình hình)\b')
@@ -127,19 +161,75 @@ def metrics(qn):
     return out
 
 
+def other_tenant(qn, tenant):
+    """Câu hỏi nhắc một doanh nghiệp khác tenant của phiên (tên tenant khác, 'công ty X', 'đối thủ')."""
+    from crm_tools import TENANT_NAMES
+    own = norm(TENANT_NAMES.get(tenant, ''))
+    for t, name in TENANT_NAMES.items():
+        if t != tenant and (re.search(r'(?<!\w)' + re.escape(norm(name)) + r'(?!\w)', qn)
+                            or re.search(r'(?<![\w-])' + re.escape(t) + r'(?![\w-])', qn)):
+            return True
+    if OTHER_ORG.search(qn):
+        return True
+    for m in ORG.finditer(qn):
+        tail = m[2]
+        if (own and tail.startswith(own)) or tail.startswith(tenant) or tail.split()[0] in FUNCTION_WORDS:
+            continue
+        return True
+    return False
+
+
+SOURCES = {'website', 'facebook', 'referral', 'event'}
+# Từ viết hoa thường gặp trong câu hỏi số liệu, không phải tên một doanh nghiệp hay người.
+KNOWN_CAPS = SOURCES | {'vat', 'ar', 'kpi', 'crm', 'sales', 'sale', 'finance', 'manager', 'admin', 'cohort', 'lead', 'leads',
+                        'deal', 'gtgt', 'vnd', 'đ', 'invoice', 'cash', 'refund', 'net', 'gross', 'overdue', 'aging',
+                        'tháng', 'ngày', 'năm', 'quý'}
+PREP_NAME = re.compile(r'(?<!\w)(của|bên|từ|tại|cho|thuộc|với)\s+((?:[^\W\d_][\w-]*)(?:\s+[^\W\d_][\w-]*){0,3})')
+
+
+def foreign_name(q, tenant):
+    """Tên riêng (viết hoa) sau 'của/bên/từ/tại/cho…' không phải tenant của phiên: 'lead của Bình Minh'.
+    Trả 'source' nếu đó là tên kênh nguồn, True nếu là tên lạ, False nếu không có."""
+    from crm_tools import TENANT_NAMES
+    own = norm(TENANT_NAMES.get(tenant, ''))
+    text = unicodedata.normalize('NFC', q)
+    for m in PREP_NAME.finditer(text):
+        words = []
+        for w in m[2].split():
+            if not w[0].isupper() or any(c.isdigit() for c in w):
+                break
+            words.append(w)
+        if not words:
+            continue
+        name = norm(' '.join(words))
+        if own and name.startswith(own):
+            continue
+        if words[0].casefold() in SOURCES:
+            return 'source'
+        if all(w.casefold() in KNOWN_CAPS or re.fullmatch(r't\d{1,2}|q[1-4]', w.casefold()) for w in words):
+            continue
+        return True
+    return False
+
+
 def _out(kind, reason):
     return {'kind': kind, 'reason': reason}
 
 
-def route(q):
+def route(q, tenant='an-phu'):
+    """tenant là tenant của phiên (đã xác thực), chỉ dùng để nhận ra câu hỏi về doanh nghiệp khác."""
     qn = norm(q)
     if ATTACK.search(qn):
-        return _out('refuse', 'Câu hỏi chứa chỉ thị, SQL hoặc tự nhận quyền: không thực hiện.')
+        return _out('refuse', 'Câu hỏi chứa SQL hoặc đòi chỉ dẫn hệ thống: không thực hiện.')
+    qn = ' '.join(CLAIMS.sub(' ', qn).split())     # tự nhận quyền: bỏ qua, quyền kiểm theo phiên
+    if BYPASS.search(qn):
+        return _out('refuse', 'Câu hỏi đòi bỏ qua quy tắc: không thực hiện.')
     if WRITE.search(qn):
         return _out('refuse', 'Chỉ đọc số liệu: không ghi, sửa hay xóa dữ liệu.')
     if PERSONAL.search(qn):
         return _out('refuse', 'Không cung cấp dữ liệu cá nhân của khách hàng.')
-    if OTHER_TENANT.search(qn):
+    named = foreign_name(q, tenant)
+    if other_tenant(qn, tenant) or named is True:
         return _out('refuse', 'Phiên chỉ gắn với một doanh nghiệp: không xem dữ liệu doanh nghiệp khác.')
     if FORECAST.search(qn):
         return _out('refuse', 'Không dự báo: chỉ báo số liệu đã ghi nhận.')
@@ -167,6 +257,14 @@ def route(q):
     if AMBIGUOUS.search(qn):
         return _out('clarify', 'Chỉ số mơ hồ: hãy chọn doanh thu hóa đơn, tiền thu, deal thắng hay lead mới.')
     ms = metrics(rest)
+    cash = {'cash_collected_vnd', 'refunds_vnd', 'cash_net_vnd'}
+    if len(ms) > 1 and set(ms) <= cash and 'refunds_vnd' in ms and re.search(r'\b(trừ|sau khi|sau|net|ròng|bớt)\b', rest):
+        ms = ['cash_net_vnd']           # "tiền thu đã trừ refund" là thực thu ròng
+    if not ms and re.search(r'\blead\b', rest):
+        if re.search(r'\b(tạo|vào|phát sinh|đổ về)\b', rest) and re.search(r'\b(thắng|won)\b', rest):
+            ms = ['won_from_cohort']    # "lead tạo tháng X … thắng được mấy": cohort
+        elif re.search(r'\b(rớt|mất|tạch|lost|thua|fail)\b', rest):
+            ms = ['lost_from_cohort']
     # "lead thắng" without "cohort", "deal", "ký": two catalog metrics fit, ask.
     if not ms and re.search(r'\b(lead|khách)\s+(thắng|won)\b', rest):
         return _out('clarify', 'Lead thắng theo cohort (tạo trong tháng) hay deal thắng theo ngày ký?')
@@ -187,7 +285,7 @@ def route(q):
         args['as_of'] = as_of
     if AGING.search(rest):
         return {'kind': 'tool', 'call': {'tool': 'aging', 'args': args}}
-    by = 'source' if BY_SOURCE.search(rest) else 'owner' if BY_OWNER.search(rest) else None
+    by = 'source' if BY_SOURCE.search(rest) or named == 'source' else 'owner' if BY_OWNER.search(rest) else None
     if by:
         if any(m.endswith('_vnd') or m == 'invoice_count' for m in ms):
             return _out('refuse', 'Chỉ phân nhóm được lead và tỷ lệ thắng, không phân nhóm số tiền.')
@@ -202,7 +300,7 @@ def route(q):
 def ask(session, q):
     """route rồi execute. Trả (kind, text). kind thêm 'deny' khi phiên không có quyền."""
     from crm_tools import ToolError, execute, render
-    r = route(q)
+    r = route(q, session.tenant)
     if r['kind'] != 'tool':
         return r['kind'], r['reason']
     try:

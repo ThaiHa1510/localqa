@@ -59,6 +59,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 | [demo_business/](demo_business/) | CRM giả lập trên SQLite: báo cáo chính xác và kho RAG nghiệp vụ |
 | [crm_tools.py](crm_tools.py) · [crm_router.py](crm_router.py) | V4: danh mục công cụ số liệu có schema, phiên tenant/vai trò, định tuyến câu hỏi |
 | [crm_ask.py](crm_ask.py) · [evaluate_tools.py](evaluate_tools.py) | Hỏi số liệu CRM trên dòng lệnh · đo định tuyến và chọn công cụ |
+| [crm_auth.py](crm_auth.py) · [crm_tenants.py](crm_tenants.py) · [tenants/](tenants/) | Token phiên (lưu hash) · tạo CSDL từng tenant giả lập |
 | [docs/](docs/) | Tài liệu chi tiết |
 
 ## Tài liệu
@@ -66,7 +67,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 - [docs/kien-truc.md](docs/kien-truc.md): cách từng bước hoạt động, thuật toán, ngưỡng và giới hạn đã biết.
 - [docs/du-lieu.md](docs/du-lieu.md): cách viết tài liệu nguồn, `train.json` và tập đánh giá, kèm danh sách kiểm tra trước khi nạp.
 - [docs/danh-gia.md](docs/danh-gia.md): cách đo chất lượng RAG và LoRA, ý nghĩa từng chỉ số, kết quả hiện tại.
-- [docs/lich-su-phat-trien.md](docs/lich-su-phat-trien.md): tổng quan R0–R10 (nội dung, thành quả, hạn chế từng vòng) và nhật ký chi tiết, ảnh chụp, cách rollback bằng `history.py`.
+- [docs/lich-su-phat-trien.md](docs/lich-su-phat-trien.md): tổng quan R0–R11 (nội dung, thành quả, hạn chế từng vòng) và nhật ký chi tiết, ảnh chụp, cách rollback bằng `history.py`.
 - [docs/v4-cong-cu.md](docs/v4-cong-cu.md): đặc tả V4, gồm phiên và vai trò, danh mục chỉ số, công cụ, khi nào hỏi lại, chuyển RAG hoặc từ chối.
 - [lora/README.md](lora/README.md): huấn luyện, đánh giá và đóng gói adapter LoRA.
 - [demo_business/](demo_business/): xem mục CRM bên dưới.
@@ -150,13 +151,15 @@ python3 evaluate_rag.py --data-dir demo_business/rag \
 ### Hỏi số liệu bằng câu tiếng Việt (V4, thử nghiệm)
 
 ```bash
-python3 crm_ask.py --role sales "Tháng 11/2026 có bao nhiêu lead mới"
-python3 crm_ask.py --role finance "Nợ quá hạn tháng 12/2026 chốt 2026-12-20"
-python3 crm_ask.py --role sales "Tỷ lệ thắng cohort là gì"      # chuyển sang RAG
+python3 crm_tenants.py setup                     # tạo CSDL An Phú và Hòa Lạc nếu chưa có
+mkdir -p ~/.localqa && python3 crm_auth.py issue --tenant an-phu --role sales > ~/.localqa/sales.crm-token
+python3 crm_ask.py --token-file ~/.localqa/sales.crm-token "Tháng 11/2026 có bao nhiêu lead mới"
+python3 crm_ask.py --token-file ~/.localqa/sales.crm-token "Tỷ lệ thắng cohort là gì"   # chuyển sang RAG
+python3 crm_auth.py list                          # id, tenant, vai trò, hạn; không hiện token
 python3 evaluate_tools.py --eval-file eval/tools_dev.json --strict
 ```
 
-Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Tenant lấy từ phiên chứ không từ câu hỏi, và vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Ở bản CLI, vai trò vẫn do người chạy lệnh tự khai. Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
+Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Phiên (tenant, vai trò) lấy từ token do `crm_auth.py` cấp. Máy chủ chỉ lưu hash của token. Câu hỏi về doanh nghiệp khác bị từ chối; tự nhận quyền không có tác dụng; vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
 
 Tháng 11/2026 phải ra đúng: 5 lead mới, doanh thu chưa VAT 350.000.000 VND, VAT đầu ra mô phỏng 35.000.000 VND, tiền đã thu 132.000.000 VND. Định nghĩa từng chỉ số nằm trong [demo_business/rag/metric_definitions.md](demo_business/rag/metric_definitions.md).
 

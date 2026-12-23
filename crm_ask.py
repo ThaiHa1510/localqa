@@ -1,18 +1,19 @@
-"""Hỏi số liệu CRM (V4) trên dòng lệnh. Bản thử nghiệm: phiên lấy từ tham số dòng lệnh.
+"""Hỏi số liệu CRM (V4) trên dòng lệnh. Phiên (tenant, vai trò) lấy từ token do crm_auth.py cấp.
 
-Khi triển khai thật, tenant và role phải đến từ phiên đăng nhập đã xác thực (docs/roadmap.md,
-P0 mục 3), không từ tham số người dùng tự gõ. Câu hỏi định nghĩa được chuyển sang RAG V1 trên
+Token đọc từ biến môi trường LOCALQA_CRM_TOKEN hoặc từ tệp (--token-file), không nhận trên dòng
+lệnh để khỏi lộ trong lịch sử shell. Câu hỏi định nghĩa được chuyển sang RAG V1 trên
 demo_business/rag (trích nguyên văn có dẫn nguồn).
 
-  python3 crm_ask.py --role sales "Tháng 11/2026 có bao nhiêu lead mới"
-  python3 crm_ask.py --role finance "Nợ quá hạn tháng 12/2026 chốt 2026-12-20"
-  python3 crm_ask.py --role sales "Tỷ lệ thắng cohort là gì"
+  python3 crm_auth.py issue --tenant an-phu --role sales > ~/.localqa/sales.crm-token
+  python3 crm_ask.py --token-file ~/.localqa/sales.crm-token "Tháng 11/2026 có bao nhiêu lead mới"
 """
 import argparse
 import json
+import os
+from pathlib import Path
 
 from crm_router import ask
-from crm_tools import ROLES, TENANTS, Session
+from crm_auth import AuthError, session
 
 
 def rag(q):
@@ -30,10 +31,14 @@ def rag(q):
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('question')
-    p.add_argument('--role', required=True, choices=sorted(ROLES))
-    p.add_argument('--tenant', default='an-phu', choices=sorted(TENANTS))
+    p.add_argument('--token-file', type=Path, help='Tệp chứa token (mặc định: biến LOCALQA_CRM_TOKEN).')
     a = p.parse_args()
-    kind, text = ask(Session(a.tenant, a.role), a.question)
+    token = a.token_file.read_text(encoding='utf-8') if a.token_file else os.environ.get('LOCALQA_CRM_TOKEN', '')
+    try:
+        s = session(token)
+    except AuthError as e:
+        raise SystemExit(f'Không mở được phiên: {e}')
+    kind, text = ask(s, a.question)
     if kind == 'rag':
         text = rag(a.question)
     print(text)

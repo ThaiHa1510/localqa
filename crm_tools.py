@@ -14,7 +14,11 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'demo_business'))
 
 # Ánh xạ tenant -> CSDL nằm ở phía máy chủ. Câu hỏi không bao giờ chạm vào bảng này.
-TENANTS = {'an-phu': ROOT / 'demo_business' / 'company_v1.sqlite3'}
+# Tạo CSDL còn thiếu: python3 crm_tenants.py setup
+TENANTS = {'an-phu': ROOT / 'demo_business' / 'company_v1.sqlite3',
+           'hoa-lac': ROOT / 'tenants' / 'hoa_lac.sqlite3'}
+# Tên hiển thị: router dùng để nhận ra câu hỏi về doanh nghiệp khác tenant của phiên.
+TENANT_NAMES = {'an-phu': 'An Phú', 'hoa-lac': 'Hòa Lạc'}
 ROLES = {'sales': {'crm'}, 'finance': {'crm', 'finance'}, 'manager': {'crm', 'finance'}}
 
 # metric -> (nhóm, đường dẫn trong báo cáo, đơn vị, nhãn)
@@ -107,7 +111,10 @@ def authorize(session, tool, args):
 
 def _report(session, month, as_of=None):
     from metrics_v1 import monthly_report
-    return monthly_report(TENANTS[session.tenant], month, as_of)
+    db = TENANTS[session.tenant]
+    if not Path(db).exists():
+        raise FileNotFoundError(f'Chưa có CSDL của tenant {session.tenant}: chạy python3 crm_tenants.py setup')
+    return monthly_report(db, month, as_of)
 
 
 def _value(report, metric):
@@ -155,7 +162,7 @@ def render(result):
         d = result['difference']
         return (f'{label}: ' + '; '.join(parts) + '. Chênh lệch: ' +
                 ('N/A' if d is None else (vnd(d) if unit == 'VND' else f'{d} {unit}'.replace(' %', '%'))) + '.\n' + src)
-    head = f"Kỳ {result['period']}, đến hết {result['through']}, chốt cohort {result['as_of']}."
+    head = f"Kỳ {result['period']}, đến hết {result['through']}, ngày chốt {result['as_of']}."
     if result['tool'] == 'kpi':
         v, unit = result['value'], result['unit']
         shown = 'N/A' if v is None else (vnd(v) if unit == 'VND' else f'{v} {unit}'.replace(' %', '%'))
