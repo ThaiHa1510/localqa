@@ -54,7 +54,9 @@ if __name__=='__main__':
         run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r10.json','--strict')
         run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r11.json','--fail-on-dangerous')
         # R12: bộ dev ngữ nghĩa (không bật --semantic ở đây vì CI không có model): cổng phần dư
-        # phải giữ 0 câu nguy hiểm. eval/tools_independent_r12.json chưa vào đây: router còn trả
-        # "chốt được bao nhiêu lead" thành deal thắng (phải hỏi lại), xem lich-su-phat-trien.md mục R12.
+        # phải giữ 0 câu nguy hiểm. R13: lô R12 (đã sửa "chốt được bao nhiêu lead") và lô niêm phong
+        # R13 cũng phải giữ 0 câu nguy hiểm.
         run('evaluate_tools.py',*tools,'--eval-file','eval/tools_semantic_dev.json','--fail-on-dangerous')
+        run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r12.json','--fail-on-dangerous')
+        run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r13.json','--fail-on-dangerous')
     print('PASS · V1 offline')

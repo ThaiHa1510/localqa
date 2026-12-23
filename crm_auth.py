@@ -75,6 +75,11 @@ def session(token, store=STORE, today=None):
     return Session(entry['tenant'], entry['role'])
 
 
+def token_id(token):
+    """id dùng trong list/revoke và nhật ký: 12 ký tự đầu của hash, không phải token."""
+    return _hash(token.strip())[:12] if isinstance(token, str) and token.strip() else None
+
+
 def listing(store=STORE):
     """(id, tenant, role, expires). id là 12 ký tự đầu của hash, không phải token."""
     return [(h[:12], e['tenant'], e['role'], e['expires']) for h, e in sorted(_load(store).items())]

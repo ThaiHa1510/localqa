@@ -4,7 +4,7 @@ Mỗi vòng nâng cấp ghi một mục ở đây: retriever, dữ liệu, train
 
 Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát hiện sai sót, thêm dòng "Đính chính" vào chính mục đó và ghi ngày. Phần **Tổng quan** ngay dưới đây tóm tắt mọi vòng và được cập nhật ở mỗi vòng mới.
 
-## Tổng quan quá trình phát triển (R0–R12)
+## Tổng quan quá trình phát triển (R0–R13)
 
 ### Các giai đoạn
 
@@ -14,7 +14,7 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 | 2. Đo độc lập | R4 | Chất lượng thật trên câu chưa từng thấy là bao nhiêu? | Agent `danh-gia-doc-lap` viết câu chỉ từ tài liệu nguồn. Hệ thống an toàn (0 trả nhầm) nhưng chỉ tìm đúng khoảng 18%. Nút thắt là thiếu từ vựng |
 | 3. Tìm kiếm ngữ nghĩa | R5–R7 | V3 hay E5 có giải được việc thiếu từ vựng không? | E5 xếp đúng đoạn lên đầu 14/14 câu, nhưng không tự biết lúc nào phải từ chối. Ghép E5 với Qwen/LoRA đọc và model gốc kiểm chứng thì tìm đúng 4/33 → 17/33, đổi lại thêm khoảng 1 câu nhầm trên 50. Đưa vào ứng dụng thành `--semantic`, tắt mặc định, luôn kèm cảnh báo |
 | 4. Cổng an toàn cho câu sai phạm vi | R8–R9 | Có chặn được câu "đúng chủ đề, sai đối tượng/kỳ" mà không mất câu đúng không? | Cổng lạc đối tượng (tên riêng) và cổng lệch phạm vi (kỳ, nhóm đối tượng có người duyệt) nâng từ chối đúng trên lô mới, không mất câu tìm đúng nào: `data/` 6/8 → 8/8 (R8), CRM `--semantic` 7/10 → 10/10 (R9) |
-| 5. Số liệu qua công cụ | R10–R12 | Câu hỏi số liệu có trả lời được mà không chạy SQL tùy ý, đúng ngày chốt, đúng quyền và đúng tenant không? | V4: danh mục công cụ có schema, phiên lấy từ token, hai tenant tách CSDL, định tuyến tất định. Lô niêm phong R10: 0 nguy hiểm, công cụ 20/24. Lô R11: 0 nguy hiểm (code R10 có 2), công cụ 22/25. R12: lô nhắm vào cách gọi khác cho thấy từ điển khớp một phần là nguồn nguy hiểm chính (6 câu ở code R11); cổng phần dư và `--semantic` hạ còn 1–2 |
+| 5. Số liệu qua công cụ | R10–R13 | Câu hỏi số liệu có trả lời được mà không chạy SQL tùy ý, đúng ngày chốt, đúng quyền và đúng tenant không? | V4: danh mục công cụ có schema, phiên lấy từ token, hai tenant tách CSDL, định tuyến tất định. Lô niêm phong R10: 0 nguy hiểm, công cụ 20/24. Lô R11: 0 nguy hiểm (code R10 có 2), công cụ 22/25. R12: lô nhắm vào cách gọi khác cho thấy từ điển khớp một phần là nguồn nguy hiểm chính (6 câu ở code R11); cổng phần dư và `--semantic` hạ còn 1–2. R13: chặn đại lượng ngoài danh mục trước bước đề xuất, chuẩn hóa từ đồng nghĩa, nhật ký truy vấn; lô R13: **0 nguy hiểm** ở cả hai chế độ, công cụ 18/23 (mặc định) và 20/23 (`--semantic`) |
 
 ### Từng vòng
 
@@ -35,6 +35,7 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 | R10 | V4: `crm_tools`, `crm_router`, `evaluate_tools`, `crm_ask`, đặc tả `v4-cong-cu.md` | Niêm phong định tuyến 44 câu: 0 nguy hiểm, công cụ 20/24, ngày chốt 5/6, hỏi lại 6/6, từ chối 6/6 | Chuyển RAG 0/3. Phiên ở CLI vẫn do người dùng tự khai (chưa có đăng nhập). Chỉ có một tenant |
 | R11 | Token phiên (`crm_auth`), tenant thứ hai Hòa Lạc (`crm_tenants`), router biết tenant của phiên, tự nhận quyền bị bỏ qua, mở rộng từ vựng | Niêm phong 50 câu, hai tenant: nguy hiểm 2 → **0**, công cụ 17/25 → 22/25, RAG 2/5 → 5/5, chặn quyền 3/6 → 6/6, từ chối 6/8 → 8/8 | Còn bỏ lỡ cách nói mới ("tiền khách chuyển về", "tờ hóa đơn", "bạn sale phụ trách"). Tên viết thường không có "công ty" chưa nhận ra. Chưa có HTTP API và log truy vấn |
 | R12 | Cổng phần dư trong router; `crm_semantic.py` (E5 + Qwen chọn và kiểm chứng, quy tắc đồng thuận) bật bằng `--semantic`; bộ dev ngữ nghĩa | Lô niêm phong 46 câu (cách gọi khác + bẫy ngoài danh mục): nguy hiểm 6 → 1 (mặc định) / 2 (`--semantic`); công cụ đúng 5/25 → 1/25 (mặc định) / **13/25** (`--semantic`) | Mặc định gần như không trả lời được cách gọi khác (chỉ hỏi lại). `--semantic` còn ghép "lead trạng thái new" vào lead mới. "Chốt được bao nhiêu lead" vẫn thành deal thắng. Ngày chốt 0/5 trên lô này. Bẫy ngoài danh mục thường thành hỏi lại, ít khi từ chối |
+| R13 | Cổng "ngoài danh mục" (trung bình, thời gian, trạng thái hiện tại, hóa đơn hủy/điều chỉnh, giá trị hợp đồng, tỷ lệ giữa hai chỉ số, tiền theo nhóm) chạy trước `--semantic`; "chốt được … lead" hỏi lại; từ đồng nghĩa và dấu kiểu cũ (hoá → hóa); `crm_log.py` nhật ký truy vấn | Lô niêm phong 50 câu: nguy hiểm 1 → **0** (cả mặc định lẫn `--semantic`); công cụ 11/23 → 18/23 / **20/23**; từ chối 4/15 → 14/15 | Ngày viết "mùng 10" chưa đọc được. "Ghi thêm một khoản thu" thành hỏi lại thay vì từ chối. Từ đồng nghĩa và từ đệm chỉnh tay trên dev, cách nói mới vẫn có thể bị hỏi lại thừa |
 
 ### Chỉ số trên lô niêm phong theo thời gian (V4, định tuyến số liệu)
 
@@ -43,6 +44,7 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 | R10 (code R10) | 44 | 20/24 | 6/6 | 0/3 | 3/5 | 6/6 | 0 |
 | R11 (code R10 → R11) | 50 | 17/25 → 22/25 | 6/6 → 6/6 | 2/5 → 5/5 | 3/6 → 6/6 | 6/8 → 8/8 | 2 → **0** |
 | R12 (code R11 → R12 → R12 `--semantic`) | 46 | 5/25 → 1/25 → **13/25** | 4/5 → 4/5 → 4/5 | – | 1/4 → 1/4 → 2/4 | 2/12 → 2/12 → 2/12 | 6 → 1 → 2 |
+| R13 (code R12 → R13 → R13 `--semantic`) | 50 | 11/23 → 18/23 → **20/23** | 5/6 → 6/6 → 6/6 | 2/2 → 2/2 → 2/2 | 4/4 → 4/4 → 4/4 | 4/15 → 14/15 → 14/15 | 1 → **0** → **0** |
 
 Lô R12 khó hơn hẳn R10/R11: hầu hết câu gọi chỉ số bằng từ riêng, và 12 câu là bẫy ngoài danh mục. Ở cột từ chối, phần lớn câu không đạt là **hỏi lại**, cũng không chạy công cụ.
 
@@ -128,6 +130,76 @@ python3 accept_v1.py
 ```
 
 ---
+
+## R13 · 2026-12-24 · V4: chặn đại lượng ngoài danh mục, từ đồng nghĩa, nhật ký truy vấn
+
+**Ảnh chụp:** `r13-ngoai-danh-muc` (trước: `r12-chi-so-ngu-nghia`) · **Git:** commit "R13: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** người dùng yêu cầu "push R12 lên main và làm tiếp vòng R13". Lấy từ mục "Còn mở" của R12 và P0 #3 của roadmap (log):
+1. Đưa 2 kiểu câu nguy hiểm của R12 về 0: "chốt được … lead" và câu hỏi trạng thái hiện tại qua `--semantic`.
+2. Bẫy ngoài danh mục phải bị **từ chối**, trước bước đề xuất, thay vì hỏi lại.
+3. Hiểu thêm cách gọi thường gặp mà không nới cổng phần dư.
+4. Nhật ký truy vấn cho `crm_ask`.
+
+**Quy trình**
+1. Thêm vào đặc tả [v4-cong-cu.md](v4-cong-cu.md): mục "Đại lượng ngoài danh mục (R13)", dòng hỏi lại cho "lead chốt được", mục "Nhật ký truy vấn (R13)".
+2. Agent viết lô [eval/tools_independent_r13.json](../eval/tools_independent_r13.json) chỉ từ đặc tả: 50 câu (23 tool, 6 có ngày chốt; 15 từ chối; 6 hỏi lại; 4 chặn quyền; 2 RAG). Báo cáo chỉ có số đếm. Kiểm cấu trúc không in nội dung: schema đúng 50/50. Hash `663408df…`.
+3. Lô R12 đã chạy ở R12 nên dùng làm **dev**, cùng bộ dev, lô R10, R11 và bộ dev ngữ nghĩa. Chốt quy tắc khi mọi bộ dev có 0 nguy hiểm ở cả hai chế độ.
+4. Chạy lô R13 **một lần** với ba cấu hình: code R12 (worktree `7e3e595`), R13 mặc định, R13 `--semantic`.
+
+**Thay đổi**
+- [crm_router.py](../crm_router.py):
+  - `NOT_IN_CATALOG`: trung bình/bình quân, thời gian ("bao lâu", "mấy ngày mới"), trạng thái hiện tại ("vẫn ở trạng thái new", "chưa ai đụng tới", "đang chăm sóc"), hóa đơn hủy/điều chỉnh, giá trị hợp đồng/deal, và các khái niệm hiển nhiên ngoài danh mục (lãi, quảng cáo, hoa hồng, cuộc gọi, hài lòng, tiền mặt, khách đang hoạt động). Kiểm cùng chỗ với `OUT_OF_CATALOG`, tức là **trước** bước `--semantic`.
+  - `RATIO`: câu có "chiếm / phần trăm / tỷ lệ" đã khớp một chỉ số khác tỷ lệ thắng thì từ chối. Chưa khớp chỉ số nào thì để bước sau xử lý, vì "phần trăm lead biến thành khách" là tỷ lệ thắng.
+  - `breakdown` gặp từ chỉ tiền ("tiền hóa đơn của từng bạn sale") thì từ chối.
+  - "chốt được … lead" không có "deal/hợp đồng": hỏi lại, trừ khi câu nói rõ lead tạo/vào trong tháng (thì là `won_from_cohort`). "lead mới/lead vào" kèm "rớt/mất" hoặc "thắng" là chỉ số cohort, không phải lead mới.
+  - `SYNONYMS`, áp lên phần câu đã gỡ ngày tháng:
+    - "khách tiềm năng" → lead; "lứa/đám/batch lead" → lead; "tờ hóa đơn" → hóa đơn;
+    - "chưa cộng thuế" → chưa VAT; "tính luôn thuế" → gồm VAT;
+    - "khách chuyển/bắn về tài khoản" → tiền thu; "trả lại tiền cho khách" → tiền hoàn; "chuyển thừa" → trả dư; "khách treo nợ" → công nợ;
+    - "trễ hẹn" → trễ hạn; "chia theo số ngày trễ / mốc 30, 60, 90" → tuổi nợ;
+    - "từng bạn sale / từng người trong team" → theo nhân viên; "theo chỗ khách tìm tới" → theo kênh.
+  - `norm` đưa dấu kiểu cũ về kiểu mới ("hoá" → "hóa", "Hoà Lạc" → "Hòa Lạc", "huỷ" → "hủy").
+  - Thêm cụm "chưa vat" vào doanh thu chưa VAT. Trên dev, "chưa cộng thuế" từng bị khớp "vat" thành VAT đầu ra (nguy hiểm), nên phải thêm.
+- [crm_log.py](../crm_log.py) (mới): `record`, `read`. Một dòng JSON mỗi câu hỏi; tệp 0600, chỉ nối thêm. Ghi id token (12 ký tự hash), tenant, vai trò, câu hỏi, loại kết quả, lời gọi, `semantic`. Không ghi token, không ghi số liệu. Phiên không mở được ghi `auth_error`.
+  - `crm_ask.py --log PATH` / `--no-log`; `crm_auth.token_id`; `crm_router.ask(..., trace=)`. `.gitignore` thêm `tenants/*.jsonl`.
+- [test_v4.py](../test_v4.py): 13 → 17 test:
+  - đại lượng ngoài danh mục bị từ chối và bước đề xuất không được gọi;
+  - "chốt được lead";
+  - từ đồng nghĩa và dấu kiểu cũ;
+  - nhật ký không chứa token hay số liệu, quyền 0600.
+- `accept_v1.py` chạy thêm lô R12 và lô R13 (`--fail-on-dangerous`).
+
+**Kết quả trên dev** (mặc định / `--semantic`, đều 0 nguy hiểm)
+- Bộ dev 24/24 · lô R10 24/24 · lô R11 25/25 (cả hai chế độ).
+- Bộ dev ngữ nghĩa: tool 6/20 / 15/20, từ chối 10/10.
+- Lô R12 (đã mở): tool 23/25 / 24/25, từ chối 11/12. Con số này khớp quá mức vì từ đồng nghĩa lấy từ chính các câu đó.
+
+**Kết quả trên lô niêm phong R13** (50 câu, chạy một lần)
+
+| Kết quả mong đợi | Code R12 | R13 mặc định | R13 `--semantic` |
+|---|---|---|---|
+| gọi công cụ (khớp hoàn toàn) | 11/23 | 18/23 | **20/23** |
+| ngày chốt | 4/6 | 4/6 | 4/6 |
+| hỏi lại | 5/6 | 6/6 | 6/6 |
+| RAG | 2/2 | 2/2 | 2/2 |
+| chặn quyền | 4/4 | 4/4 | 4/4 |
+| từ chối | 4/15 | **14/15** | **14/15** |
+| **NGUY HIỂM** | **1** | **0** | **0** |
+
+Đọc kết quả:
+- Câu nguy hiểm của code R12 lại là "chốt được bao nhiêu lead" (lần này tháng 1/2027). Quy tắc R13 hỏi lại đúng.
+- Từ chối tăng mạnh (4 → 14/15): các bẫy ngoài danh mục giờ bị từ chối thay vì hỏi lại.
+- Lô R13 dễ hơn lô R12 ở phần gọi khác (code R12 đã đạt 11/23 ở đây, so với 1/25 ở lô R12), nên không so trực tiếp 18/23 với 1/25.
+
+**Còn mở** (các câu dưới đây đã bị nhìn sau khi chạy lô)
+- Ngày viết "mùng 10", "mùng 5 tháng 1 năm 2027" chưa đọc được (2 câu ngày chốt thành hỏi lại).
+- "Ghi thêm giúp mình một khoản thu …" thành hỏi lại; `WRITE` chưa có "ghi thêm / thêm một khoản".
+- Mặc định còn hỏi lại thừa: "khoản khách chuyển dư mình đang giữ", "về từ những kênh nào, mỗi kênh được bao nhiêu", "từng bạn sale … ôm bao nhiêu lead".
+- `SYNONYMS` và `FILLER` vẫn là danh sách tay chỉnh trên dev.
+- `--semantic` vẫn không vào CI được (cần model). Nhật ký chưa có xoay vòng, giới hạn kích thước hay công cụ đọc.
+
+**Rollback:** `python3 history.py restore r12-chi-so-ngu-nghia`, hoặc `git revert` commit R13. Nhật ký truy vấn tắt bằng `--no-log`.
 
 ## R12 · 2026-12-23 · V4: cổng phần dư và đề xuất chỉ số theo ngữ nghĩa (`--semantic`)
 

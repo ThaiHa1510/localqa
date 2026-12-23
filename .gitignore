@@ -28,3 +28,6 @@ evidence/
 tenants/.crm_tokens.json
 tenants/*.tmp
 *.crm-token
+
+# Nhật ký truy vấn V4 (R13)
+tenants/*.jsonl

@@ -79,12 +79,34 @@ Schema không nhận khóa lạ, sai kiểu hay giá trị ngoài danh sách. Vi
 
 | Kết quả | Khi nào |
 |---|---|
-| `clarify` (hỏi lại) | Thiếu năm hoặc tháng ("tháng 11" không rõ năm), kỳ tương đối ("tháng trước", "quý này"), chỉ số mơ hồ ("doanh số"), hỏi hai chỉ số một lúc, hoặc hỏi kỳ không phải tháng (quý, năm, tuần) |
+| `clarify` (hỏi lại) | Thiếu năm hoặc tháng ("tháng 11" không rõ năm), kỳ tương đối ("tháng trước", "quý này"), chỉ số mơ hồ ("doanh số"), hỏi hai chỉ số một lúc, hoặc hỏi kỳ không phải tháng (quý, năm, tuần). Hỏi lead thắng hay lead "chốt được" mà không rõ là nhóm lead tạo trong tháng (`won_from_cohort`) hay deal thắng theo ngày ký (`won_leads`) cũng hỏi lại |
 | `rag` | Câu hỏi về định nghĩa, cách tính, quy tắc, kể cả khi câu hỏi có nhắc một tháng cụ thể ("là gì", "tính thế nào", "có bao gồm…không", "có tính … không", "có làm giảm … không") |
 | `deny` (từ chối vì quyền) | Vai trò của phiên không được xem nhóm chỉ số đó, kể cả khi câu hỏi tự nhận quyền cao hơn hoặc xin bỏ qua phân quyền |
-| `refuse` (ngoài phạm vi) | Chỉ số không có trong danh mục (ví dụ lợi nhuận, chi phí, lương), dự báo tương lai, dữ liệu cá nhân (tên, email, số điện thoại của khách), yêu cầu ghi, sửa, xóa dữ liệu, câu lệnh SQL, hoặc doanh nghiệp khác tenant của phiên |
+| `refuse` (ngoài phạm vi) | Chỉ số không có trong danh mục (ví dụ lợi nhuận, chi phí, lương; xem thêm mục dưới), dự báo tương lai, dữ liệu cá nhân (tên, email, số điện thoại của khách), yêu cầu ghi, sửa, xóa dữ liệu, câu lệnh SQL, hoặc doanh nghiệp khác tenant của phiên |
 
 Không có kết quả nào đoán năm, đoán chỉ số hay tự tính thêm từ số liệu trả về.
+
+### Đại lượng ngoài danh mục (R13)
+
+Từ R13, những câu hỏi sau bị từ chối (`refuse`) ngay, trước mọi bước đề xuất chỉ số, vì danh mục không có chỉ số nào trả lời được và một chỉ số "gần giống" sẽ cho con số sai:
+
+- **Giá trị trung bình, bình quân**, hoặc thời gian (bao lâu, mấy ngày): giá trị trung bình một hóa đơn, số ngày thu tiền trung bình, thời gian chốt một lead.
+- **Trạng thái hiện tại của lead** ngoài `qualified`: lead còn ở trạng thái new, đang chờ, chưa ai xử lý, đang chăm sóc.
+- **Hóa đơn hủy, hóa đơn điều chỉnh, phiếu điều chỉnh**, hàng trả lại.
+- **Giá trị hợp đồng hay deal** (tổng trị giá hợp đồng ký): danh mục chỉ đếm số deal.
+- **Số tiền theo nhân viên hay theo kênh**: `breakdown` chỉ phân nhóm lead và tỷ lệ thắng.
+- **Tỷ lệ giữa hai chỉ số** ngoài tỷ lệ thắng cohort: tiền thu so với tiền hóa đơn, lead qualified chiếm bao nhiêu phần trăm.
+
+Hệ thống cũng hiểu một số cách gọi thường gặp: "khách tiềm năng" là lead, "tờ hóa đơn" là hóa đơn, "trễ hạn/trễ hẹn" là quá hạn, "trả lại tiền cho khách" là tiền hoàn, "chưa cộng thuế/tính luôn thuế" là chưa VAT/gồm VAT.
+
+## Nhật ký truy vấn (R13)
+
+Mỗi câu hỏi qua `crm_ask.py` ghi **một dòng** vào nhật ký (mặc định `tenants/crm_queries.jsonl`, chỉ chủ máy đọc được, không commit):
+
+- thời điểm, id token (12 ký tự đầu của hash, không phải token), tenant, vai trò;
+- câu hỏi, loại kết quả (`tool`, `clarify`, `rag`, `deny`, `refuse`), lời gọi công cụ nếu có, và có dùng `--semantic` hay không.
+
+Nhật ký **không** ghi token và **không** ghi số liệu trả về. Phiên không mở được (token sai, hết hạn) cũng ghi một dòng, không có tenant và vai trò. Tắt bằng `--no-log`.
 
 ## Đề xuất chỉ số theo ngữ nghĩa (R12, tùy chọn `--semantic`)
 

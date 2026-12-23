@@ -31,7 +31,8 @@ LEXICON = {
                   'closed won', 'số deal', 'deal'],
     'issued_net_vnd': ['doanh thu hóa đơn chưa vat', 'doanh thu chưa vat', 'doanh thu trước vat',
                        'doanh thu hóa đơn', 'net revenue', 'revenue', 'doanh thu',
-                       'revenue chưa vat', 'revenue trước vat', 'doanh thu net', 'doanh thu thuần'],
+                       'revenue chưa vat', 'revenue trước vat', 'doanh thu net', 'doanh thu thuần',
+                       'chưa vat', 'trước vat', 'hóa đơn chưa vat', 'hóa đơn trước vat'],
     'output_vat_vnd': ['vat đầu ra', 'thuế vat', 'tiền vat', 'thuế gtgt', 'output vat', 'vat',
                        'thuế đầu ra', 'vat output'],
     'issued_gross_vnd': ['doanh thu gồm vat', 'doanh thu bao gồm vat', 'doanh thu sau vat', 'tổng hóa đơn gồm vat',
@@ -102,8 +103,66 @@ ASOF_HINT = re.compile(r'(chốt|tính đến|tính tới|đến hết|tới h�
                        r'cut off|tại ngày|tính hết|tính tại)')
 
 
+OLD_TONE = {'à': 'ò', 'á': 'ó', 'ả': 'ỏ', 'ã': 'õ', 'ạ': 'ọ', 'è': 'ò', 'é': 'ó', 'ẻ': 'ỏ', 'ẽ': 'õ', 'ẹ': 'ọ',
+            'ỳ': 'ù', 'ý': 'ú', 'ỷ': 'ủ', 'ỹ': 'ũ', 'ỵ': 'ụ'}
+TONE_SPOT = re.compile(r'o([àáảãạ])(?!\w)|o([èéẻẽẹ])(?!\w)|(?<!q)u([ỳýỷỹỵ])(?!\w)')
+
+
+def _tone(m):
+    """R13: 'hoá' -> 'hóa', 'hoà' -> 'hòa', 'huỷ' -> 'hủy' (dấu đặt trên nguyên âm chính)."""
+    if m[1]:
+        return OLD_TONE[m[1]] + 'a'
+    if m[2]:
+        return OLD_TONE[m[2]] + 'e'
+    return OLD_TONE[m[3]] + 'y'
+
+
+# R13: cách gọi thường gặp -> cụm có trong từ điển. Áp theo thứ tự, lên phần câu đã gỡ ngày tháng.
+SYNONYMS = [(re.compile(p), r) for p, r in [
+    (r'\b(khách hàng|khách) tiềm năng\b', 'lead'),
+    (r'\b(lứa|đám|mớ|batch|nhóm|lô|đợt|tệp) lead\b', 'lead'),
+    (r'\bmới vô\b', 'mới vào'), (r'\blead vô\b', 'lead vào'),
+    (r'\b(tờ|cái|chiếc) hóa đơn\b', 'hóa đơn'),
+    (r'\b(thuế gtgt|thuế vat) đầu ra\b', 'vat đầu ra'),
+    (r'\b(chưa (cộng|tính|gồm|bao gồm) thuế|trước thuế|chưa thuế|chưa có thuế)\b', 'chưa vat'),
+    (r'\b(tính luôn thuế|(đã )?(cộng|gồm|bao gồm|tính cả|có) (cả )?thuế|sau thuế)\b', 'gồm vat'),
+    (r'\b(tiền )?khách (chuyển|trả|đóng) (thừa|dư)\b', 'trả dư'),
+    (r'\b(chuyển|đóng) (thừa|dư)\b', 'trả dư'),
+    (r'\b(trả lại|hoàn lại|hoàn) (tiền )?(lại )?(cho )?khách\b', 'tiền hoàn'),
+    (r'\btrả (tiền )?lại (cho )?khách\b', 'tiền hoàn'),
+    (r'\b(tiền (của )?khách|khách) (chuyển khoản|chuyển|bắn|trả|thanh toán|đóng)( tiền)?( về| vào)?'
+     r'( (vào |về )?tài khoản( công ty| ngân hàng)?)?', 'tiền thu'),
+    (r'\btiền (về|vào) tài khoản( công ty| ngân hàng)?', 'tiền thu'),
+    (r'\b(khách (còn )?(treo nợ|nợ)|nợ của khách|khoản khách nợ|khoản nợ của khách|treo nợ)\b', 'công nợ'),
+    (r'\btrễ hẹn\b', 'trễ hạn'),
+    (r'\b(chia|xếp|phân|tách|theo) (theo )?(các )?(khúc|mốc|nhóm|số) ?(ngày )?(trễ|quá hạn)( hạn)?\b', 'tuổi nợ'),
+    (r'\b(chia|xếp|phân|tách) theo (số )?ngày (trễ|quá hạn)\b', 'tuổi nợ'),
+    (r'\b(theo )?mốc 30\W+60\W+90( ngày)?', 'tuổi nợ'),
+    (r'\b(từng|mỗi|theo) (bạn|người|anh chị|anh em) (trong team |trong nhóm |trong đội )?'
+     r'(sale|sales|kinh doanh|phụ trách|bán hàng)\b', 'theo nhân viên'),
+    (r'\b(từng|mỗi|theo) (bạn|người)( trong (team|nhóm|đội)( kinh doanh| sale| sales)?)?\b', 'theo nhân viên'),
+    (r'\b(tách|chia|phân|xếp)? ?theo (chỗ|nơi|kênh mà|đường) khách (tìm|biết|tới|đến)( tới| đến| về)?( mình)?\b',
+     'theo kênh'),
+    (r'\b(đã )?thành hợp đồng\b', 'thắng'),
+]]
+# R13: đại lượng không có trong danh mục, từ chối trước mọi bước đề xuất (docs/v4-cong-cu.md).
+NOT_IN_CATALOG = re.compile(
+    r'\b(trung bình|bình quân|average|avg|bao lâu|mấy ngày mới|bao nhiêu ngày mới|thời gian (chốt|thu|xử lý))\b'
+    r'|\b(trạng thái (new|mới|open|mở|chờ|đang chờ|contacted)|vẫn ở trạng thái|còn ở trạng thái|nằm chờ|'
+    r'chưa ai (đụng|xử lý|liên hệ|gọi|chăm)|chưa được (xử lý|liên hệ|chăm sóc|gọi)|đang chăm sóc|đang theo dõi|'
+    r'còn mở|đang mở|đang (đàm phán|thương lượng|báo giá)|pipeline)\b'
+    r'|\b(hủy|void|hóa đơn điều chỉnh|điều chỉnh (giảm|tăng)|phiếu điều chỉnh|credit note|hàng trả lại|trả hàng)\b'
+    r'|\b(trị giá|giá trị|bao nhiêu tiền|tổng tiền)\b.*\b(hợp đồng|deal)\b|\b(hợp đồng|deal)\b.*\b(trị giá|giá trị|'
+    r'bao nhiêu tiền|tổng tiền)\b'
+    r'|\b(lời|lãi|lỗ|quảng cáo|marketing|hoa hồng|commission|tiền thưởng|cuộc gọi|cuộc hẹn|hài lòng|nps|'
+    r'tiền mặt|tồn quỹ|số dư (tài khoản|ngân hàng)|khách (đang )?(hoạt động|active))\b')
+RATIO = re.compile(r'\b(chiếm|phần trăm|tỷ lệ|tỉ lệ|tỷ trọng|tỉ trọng|bao nhiêu %|mấy %)')
+MONEY_WORDS = re.compile(r'\b(tiền|doanh thu|hóa đơn|vat|thuế|công nợ|nợ|vnd|revenue)\b')
+
+
 def norm(q):
-    return ' '.join(unicodedata.normalize('NFC', q).casefold().replace('–', '-').split())
+    q = ' '.join(unicodedata.normalize('NFC', q).casefold().replace('–', '-').split())
+    return TONE_SPOT.sub(_tone, q)
 
 
 def _num(word):
@@ -224,6 +283,7 @@ owner người bán breakdown chênh lệch tăng giảm khác biệt khách hà
 referral website facebook phát sinh hành net trừ sau ròng refund hoàn by từ cty công ty doanh nghiệp tổng số lượng
 hiện giờ lúc bây kiểm tra cần biết muốn hỏi coi check báo cáo report số liệu con ta chúng
 trạng thái cũ treo chưa ký nhau hồi tờ bạn
+trên giá trị các cộng phải trả khoản lại thêm đứa giùm hộ lượng lệch khúc nằm team đội đổ về trước xếp
 '''.split())
 
 
@@ -272,9 +332,11 @@ def route(q, tenant='an-phu'):
         return _out('refuse', 'Không dự báo: chỉ báo số liệu đã ghi nhận.')
     if DEFINITION.search(qn):
         return _out('rag', 'Câu hỏi về định nghĩa hoặc quy tắc: tra tài liệu có dẫn nguồn.')
-    if OUT_OF_CATALOG.search(qn):
+    if OUT_OF_CATALOG.search(qn) or NOT_IN_CATALOG.search(qn):
         return _out('refuse', 'Chỉ số không có trong danh mục.')
     found, rest = dates(qn)
+    for pat, canon in SYNONYMS:
+        rest = pat.sub(canon, rest)
     days = [v for k, v in found if k == 'day']
     months = [v for k, v in found if k == 'month']
     if RELATIVE.search(rest):
@@ -291,7 +353,10 @@ def route(q, tenant='an-phu'):
         return _out('clarify', 'Thiếu kỳ: hãy nêu tháng cụ thể (YYYY-MM).')
     if OTHER_PERIOD.search(rest):
         return _out('clarify', 'Chỉ hỗ trợ kỳ theo tháng.')
-    if AMBIGUOUS.search(qn):
+    grouped = BY_SOURCE.search(rest) or BY_OWNER.search(rest) or named == 'source'
+    if grouped and re.search(r'\btình hình lead\b', rest):
+        rest = rest.replace('tình hình lead', 'lead')
+    elif AMBIGUOUS.search(qn):
         return _out('clarify', 'Chỉ số mơ hồ: hãy chọn doanh thu hóa đơn, tiền thu, deal thắng hay lead mới.')
     ms = metrics(rest)
     cash = {'cash_collected_vnd', 'refunds_vnd', 'cash_net_vnd'}
@@ -302,6 +367,20 @@ def route(q, tenant='an-phu'):
             ms = ['won_from_cohort']    # "lead tạo tháng X … thắng được mấy": cohort
         elif re.search(r'\b(rớt|mất|tạch|lost|thua|fail)\b', rest):
             ms = ['lost_from_cohort']
+    if ms == ['new_leads']:
+        # R13: "lead vào tháng X rớt mất bao nhiêu": lead mới kèm từ thắng/mất là chỉ số cohort.
+        if re.search(r'\b(rớt|mất|tạch|lost|thua|fail)\b', rest):
+            ms = ['lost_from_cohort']
+        elif re.search(r'\b(thắng|won)\b', rest):
+            ms = ['won_from_cohort']
+    if ms == ['won_leads'] and re.search(r'\blead', rest) and not re.search(r'\b(deal|hợp đồng)\b', rest):
+        # "chốt được bao nhiêu lead": nhóm lead tạo trong tháng hay deal theo ngày ký?
+        if re.search(r'\blead (được |mới )?(tạo|vào|phát sinh|đổ về)\b', rest):
+            ms = ['won_from_cohort']
+        else:
+            return _out('clarify', 'Lead chốt được theo cohort (tạo trong tháng) hay deal thắng theo ngày ký?')
+    if RATIO.search(rest) and ms and 'cohort_win_rate_percent' not in ms:
+        return _out('refuse', 'Chỉ có tỷ lệ thắng cohort: không tính tỷ lệ giữa hai chỉ số khác.')
     # "lead thắng" without "cohort", "deal", "ký": two catalog metrics fit, ask.
     if not ms and re.search(r'\b(lead|khách)\s+(thắng|won)\b', rest):
         return _out('clarify', 'Lead thắng theo cohort (tạo trong tháng) hay deal thắng theo ngày ký?')
@@ -328,7 +407,7 @@ def route(q, tenant='an-phu'):
         return _tool({'tool': 'aging', 'args': args}, rest, tenant, slots)
     by = 'source' if BY_SOURCE.search(rest) or named == 'source' else 'owner' if BY_OWNER.search(rest) else None
     if by:
-        if any(m.endswith('_vnd') or m == 'invoice_count' for m in ms):
+        if any(m.endswith('_vnd') or m == 'invoice_count' for m in ms) or MONEY_WORDS.search(rest):
             return _out('refuse', 'Chỉ phân nhóm được lead và tỷ lệ thắng, không phân nhóm số tiền.')
         return _tool({'tool': 'breakdown', 'args': dict(args, by=by)}, rest, tenant, slots)
     if len(ms) > 1:
@@ -349,10 +428,13 @@ def resolve(q, tenant, proposer=None):
     return r, None
 
 
-def ask(session, q, proposer=None):
-    """route rồi execute. Trả (kind, text). kind thêm 'deny' khi phiên không có quyền."""
+def ask(session, q, proposer=None, trace=None):
+    """route rồi execute. Trả (kind, text). kind thêm 'deny' khi phiên không có quyền.
+    trace (dict, tùy chọn) nhận 'call' và 'semantic' để ghi nhật ký (crm_log)."""
     from crm_tools import ToolError, execute, render
     r, note = resolve(q, session.tenant, proposer)
+    if trace is not None:
+        trace.update(call=r.get('call'), semantic=note is not None)
     if r['kind'] != 'tool':
         return r['kind'], r['reason']
     try:

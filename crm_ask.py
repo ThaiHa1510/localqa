@@ -6,14 +6,18 @@ demo_business/rag (trích nguyên văn có dẫn nguồn).
 
   python3 crm_auth.py issue --tenant an-phu --role sales > ~/.localqa/sales.crm-token
   python3 crm_ask.py --token-file ~/.localqa/sales.crm-token "Tháng 11/2026 có bao nhiêu lead mới"
+
+Mỗi câu hỏi ghi một dòng vào nhật ký truy vấn (crm_log, mặc định tenants/crm_queries.jsonl),
+không ghi token và số liệu. Tắt bằng --no-log.
 """
 import argparse
 import json
 import os
 from pathlib import Path
 
+import crm_log
 from crm_router import ask
-from crm_auth import AuthError, session
+from crm_auth import AuthError, session, token_id
 
 
 def rag(q):
@@ -34,17 +38,25 @@ def main():
     p.add_argument('--token-file', type=Path, help='Tệp chứa token (mặc định: biến LOCALQA_CRM_TOKEN).')
     p.add_argument('--semantic', type=Path, metavar='E5_DIR',
                    help='Đề xuất chỉ số theo ngữ nghĩa khi từ điển không khớp (cần .venv-rag và Qwen).')
+    p.add_argument('--log', type=Path, default=crm_log.LOG, help='Tệp nhật ký truy vấn (mặc định %(default)s).')
+    p.add_argument('--no-log', action='store_true', help='Không ghi nhật ký truy vấn.')
     a = p.parse_args()
     token = a.token_file.read_text(encoding='utf-8') if a.token_file else os.environ.get('LOCALQA_CRM_TOKEN', '')
     try:
         s = session(token)
     except AuthError as e:
+        if not a.no_log:
+            crm_log.record(a.question, 'auth_error', token_id(token), path=a.log)
         raise SystemExit(f'Không mở được phiên: {e}')
     proposer = None
     if a.semantic:
         from crm_semantic import load
         proposer = load(a.semantic)
-    kind, text = ask(s, a.question, proposer)
+    trace = {}
+    kind, text = ask(s, a.question, proposer, trace)
+    if not a.no_log:
+        crm_log.record(a.question, kind, token_id(token), s, trace.get('call') if kind == 'tool' else None,
+                       trace.get('semantic'), path=a.log)
     if kind == 'rag':
         text = rag(a.question)
     print(text)

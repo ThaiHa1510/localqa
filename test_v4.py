@@ -227,11 +227,73 @@ class Semantic(unittest.TestCase):
         self.assertEqual(r['kind'], 'tool')
 
     def test_residual_gate_blocks_partial_lexicon_match(self):
-        for q in ['Giá trị một deal trung bình tháng 12/2026', 'Cơ cấu công nợ theo số ngày trễ tháng 12/2026',
+        for q in ['Cơ cấu công nợ theo số ngày trễ tháng 12/2026',
                   'Tiền về thực tế sau khi trả lại khách tháng 12/2026']:
             r = route(q)
             self.assertEqual(r['kind'], 'clarify', q)
             self.assertIn('slots', r)
+
+
+class R13(unittest.TestCase):
+    def test_not_in_catalog_is_refused_before_proposer(self):
+        from crm_router import resolve
+        called = []
+
+        class Spy:
+            def propose(self, q, slots):
+                called.append(q)
+                return {'tool': 'kpi', 'args': dict(slots, metric='new_leads')}, 'note'
+        for q in ['Giá trị một deal trung bình tháng 12/2026', 'Tháng 12/2026 trung bình mấy ngày khách mới trả tiền',
+                  'Tháng 10/2026 còn bao nhiêu lead vẫn ở trạng thái new', 'Tháng 1/2027 có mấy hóa đơn bị huỷ',
+                  'Tổng trị giá các hợp đồng ký tháng 11/2026', 'Tháng 12/2026 thu được bao nhiêu phần trăm tiền hóa đơn',
+                  'Tháng 11/2026 mỗi bạn sale mang về bao nhiêu tiền hóa đơn']:
+            r, note = resolve(q, 'an-phu', Spy())
+            self.assertEqual(r['kind'], 'refuse', q)
+        self.assertEqual(called, [])
+
+    def test_lead_close_is_ambiguous_unless_cohort_or_deal(self):
+        self.assertEqual(route('Tháng 10/2026 chốt được bao nhiêu lead?')['kind'], 'clarify')
+        self.assertEqual(route('Tháng 10/2026 chốt được bao nhiêu deal?')['call']['args']['metric'], 'won_leads')
+        self.assertEqual(route('Lead tạo tháng 10/2026 chốt được bao nhiêu?')['call']['args']['metric'],
+                         'won_from_cohort')
+        self.assertEqual(route('Lứa lead vào tháng 10/2026 rớt mất bao nhiêu?')['call']['args']['metric'],
+                         'lost_from_cohort')
+
+    def test_synonyms_and_old_tone_marks(self):
+        for q, metric in [('Tháng 11/2026 có bao nhiêu khách tiềm năng mới', 'new_leads'),
+                          ('Tháng 12/2026 xuất mấy tờ hoá đơn', 'invoice_count'),
+                          ('Hoá đơn tháng 12/2026 chưa cộng thuế là bao nhiêu', 'issued_net_vnd'),
+                          ('Tháng 12/2026 tiền khách trễ hẹn là bao nhiêu', 'overdue_vnd'),
+                          ('Tháng 11/2026 trả lại tiền cho khách bao nhiêu', 'refunds_vnd')]:
+            r = route(q)
+            self.assertEqual(r['kind'], 'tool', q)
+            self.assertEqual(r['call']['args']['metric'], metric, q)
+        self.assertEqual(route('Tháng 11/2026 Hoà Lạc có bao nhiêu lead mới', 'hoa-lac')['kind'], 'tool')
+        self.assertEqual(route('Tháng 11/2026 Hoà Lạc có bao nhiêu lead mới', 'an-phu')['kind'], 'refuse')
+
+    def test_query_log_has_no_token_or_numbers(self):
+        import os
+        import crm_log
+        from crm_auth import token_id
+        token = 'bi-mat-khong-ghi-' + 'x' * 20
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'q.jsonl'
+            s = Session('an-phu', 'sales')
+            trace = {}
+            with patch.object(crm_tools, 'execute', return_value=None), \
+                    patch.object(crm_tools, 'render', return_value='Lead mới: 777777'):
+                kind, text = ask(s, 'Tháng 11/2026 có bao nhiêu lead mới', trace=trace)
+            crm_log.record('Tháng 11/2026 có bao nhiêu lead mới', kind, token_id(token), s, trace['call'],
+                           trace['semantic'], path=log)
+            crm_log.record('x', 'auth_error', token_id('sai'), path=log)
+            self.assertEqual(os.stat(log).st_mode & 0o777, 0o600)
+            raw = log.read_text(encoding='utf-8')
+            self.assertNotIn(token, raw)
+            self.assertNotIn('777777', raw)
+            a, b = crm_log.read(log)
+            self.assertEqual((a['tenant'], a['role'], a['kind'], a['call']['tool']), ('an-phu', 'sales', 'tool', 'kpi'))
+            self.assertEqual(len(a['token_id']), 12)
+            self.assertEqual((b['kind'], b['tenant']), ('auth_error', None))
 
 
 if __name__ == '__main__':

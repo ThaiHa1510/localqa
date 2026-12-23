@@ -61,6 +61,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 | [crm_ask.py](crm_ask.py) · [evaluate_tools.py](evaluate_tools.py) | Hỏi số liệu CRM trên dòng lệnh · đo định tuyến và chọn công cụ |
 | [crm_auth.py](crm_auth.py) · [crm_tenants.py](crm_tenants.py) · [tenants/](tenants/) | Token phiên (lưu hash) · tạo CSDL từng tenant giả lập |
 | [crm_semantic.py](crm_semantic.py) | V4 `--semantic`: E5 + Qwen đề xuất chỉ số khi từ điển không khớp |
+| [crm_log.py](crm_log.py) | V4 nhật ký truy vấn (một dòng JSON mỗi câu, không chứa token hay số liệu) |
 | [docs/](docs/) | Tài liệu chi tiết |
 
 ## Tài liệu
@@ -163,7 +164,7 @@ python3 crm_auth.py list                          # id, tenant, vai trò, hạn;
 python3 evaluate_tools.py --eval-file eval/tools_dev.json --strict
 ```
 
-Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Phiên (tenant, vai trò) lấy từ token do `crm_auth.py` cấp. Máy chủ chỉ lưu hash của token. Câu hỏi về doanh nghiệp khác bị từ chối; tự nhận quyền không có tác dụng; vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Câu còn chi tiết mà từ điển không giải thích được ("trung bình", "thực tế", "cơ cấu"…) cũng được hỏi lại, thay vì trả số của một chỉ số gần giống. Với `--semantic`, trên lô câu gọi bằng từ khác (R12), hệ thống trả lời đúng 13/25 câu, đổi lại 2/46 câu nguy hiểm: luôn đọc lại dòng "Hiểu câu hỏi là". Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
+Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Phiên (tenant, vai trò) lấy từ token do `crm_auth.py` cấp. Máy chủ chỉ lưu hash của token. Câu hỏi về doanh nghiệp khác bị từ chối; tự nhận quyền không có tác dụng; vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Câu còn chi tiết mà từ điển không giải thích được ("trung bình", "thực tế", "cơ cấu"…) cũng được hỏi lại, thay vì trả số của một chỉ số gần giống. Câu hỏi một đại lượng không có trong danh mục (trung bình, thời gian, trạng thái hiện tại, hóa đơn hủy, giá trị hợp đồng…) bị từ chối (R13). Với `--semantic`, trên lô niêm phong R13 hệ thống trả lời đúng 20/23 câu cần công cụ và không có câu nguy hiểm; vẫn nên đọc lại dòng "Hiểu câu hỏi là". Mỗi câu hỏi ghi một dòng vào `tenants/crm_queries.jsonl` (tắt bằng `--no-log`). Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
 
 Tháng 11/2026 phải ra đúng: 5 lead mới, doanh thu chưa VAT 350.000.000 VND, VAT đầu ra mô phỏng 35.000.000 VND, tiền đã thu 132.000.000 VND. Định nghĩa từng chỉ số nằm trong [demo_business/rag/metric_definitions.md](demo_business/rag/metric_definitions.md).
 
