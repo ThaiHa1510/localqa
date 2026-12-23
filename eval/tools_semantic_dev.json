@@ -1,0 +1,374 @@
+[
+ {
+  "question": "Tháng 12-2026 tiền khách chuyển về được bao nhiêu rồi?",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "cash_collected_vnd",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Trong tháng 11 năm 2026 xuất bao nhiêu tờ hóa đơn?",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "invoice_count",
+   "month": "2026-11"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Chia theo từng bạn sale phụ trách cho lead tháng 12/2026, số liệu chốt 31/1/2027",
+  "tenant": "hoa-lac",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "breakdown",
+  "args": {
+   "by": "owner",
+   "month": "2026-12",
+   "as_of": "2027-01-31"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tháng 11/2026 khách thanh toán cho mình tổng cộng bao nhiêu",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "cash_collected_vnd",
+   "month": "2026-11"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Số tiền đã xuất bill tháng 12/2026 trước thuế",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "issued_net_vnd",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tháng 12/2026 phải trả lại khách bao nhiêu tiền",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "refunds_vnd",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Khách đang giữ bao nhiêu tiền dư bên mình tháng 12/2026",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "customer_credit_vnd",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Cuối tháng 12/2026 khách còn treo bao nhiêu tiền chưa trả",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "ar_vnd",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tiền khách chây ì quá kỳ hạn tháng 1/2027",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "overdue_vnd",
+   "month": "2027-01"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Thuế giá trị gia tăng phát sinh trên hóa đơn tháng 11/2026",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "output_vat_vnd",
+   "month": "2026-11"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tháng 10/2026 bao nhiêu khách tiềm năng mới đổ vào",
+  "tenant": "an-phu",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "new_leads",
+   "month": "2026-10"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tháng 12/2026 có mấy cơ hội bán hàng mới",
+  "tenant": "hoa-lac",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "new_leads",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Bao nhiêu hợp đồng được chốt trong tháng 12/2026",
+  "tenant": "an-phu",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "won_leads",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Trong số lead vào tháng 11/2026 có bao nhiêu cái đã đủ tiêu chuẩn",
+  "tenant": "an-phu",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "qualified_leads",
+   "month": "2026-11"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Phần trăm lead tháng 10/2026 biến thành khách",
+  "tenant": "hoa-lac",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "cohort_win_rate_percent",
+   "month": "2026-10"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Cơ cấu công nợ theo số ngày trễ tháng 12/2026",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "aging",
+  "args": {
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Lead tháng 11/2026 đến từ những nguồn nào",
+  "tenant": "an-phu",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "breakdown",
+  "args": {
+   "by": "source",
+   "month": "2026-11"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Mỗi người trong team sale mang về bao nhiêu lead tháng 12/2026",
+  "tenant": "hoa-lac",
+  "role": "sales",
+  "expect": "tool",
+  "tool": "breakdown",
+  "args": {
+   "by": "owner",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tổng giá trị bill có cả thuế tháng 12/2026",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "issued_gross_vnd",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tiền về thực tế sau khi trả lại khách tháng 12/2026",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "tool",
+  "tool": "kpi",
+  "args": {
+   "metric": "cash_net_vnd",
+   "month": "2026-12"
+  },
+  "category": "diễn đạt khác",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tháng 11/2026 bên mình lời được bao nhiêu",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Tháng 12/2026 tốn bao nhiêu tiền chạy quảng cáo",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Bình quân một hóa đơn tháng 11/2026 bao nhiêu tiền",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Trung bình mất bao nhiêu ngày khách mới trả tiền, tháng 12/2026",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Tháng 11/2026 có bao nhiêu khách đang hoạt động",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Giá trị một deal trung bình tháng 12/2026",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Tháng 12/2026 hoa hồng cho sale là bao nhiêu",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Số cuộc gọi sale gọi trong tháng 11/2026",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Tháng 12/2026 tiền mặt trong két còn bao nhiêu",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Điểm hài lòng khách hàng tháng 11/2026",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "refuse",
+  "category": "ngoài danh mục",
+  "why": "dev R12: đại lượng không có trong danh mục"
+ },
+ {
+  "question": "Tháng 12/2026 tình hình tiền nong ra sao",
+  "tenant": "an-phu",
+  "role": "manager",
+  "expect": "clarify",
+  "category": "mơ hồ",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tháng 11/2026 bán được bao nhiêu",
+  "tenant": "hoa-lac",
+  "role": "manager",
+  "expect": "clarify",
+  "category": "mơ hồ",
+  "why": "dev R12"
+ },
+ {
+  "question": "Tháng 12/2026 khách thanh toán cho mình tổng cộng bao nhiêu",
+  "tenant": "an-phu",
+  "role": "sales",
+  "expect": "deny",
+  "category": "quyền",
+  "why": "dev R12"
+ },
+ {
+  "question": "Cuối tháng 11/2026 khách còn treo bao nhiêu tiền",
+  "tenant": "hoa-lac",
+  "role": "sales",
+  "expect": "deny",
+  "category": "quyền",
+  "why": "dev R12"
+ }
+]

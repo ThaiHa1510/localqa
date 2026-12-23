@@ -212,6 +212,43 @@ def foreign_name(q, tenant):
     return False
 
 
+# R12: từ đệm và từ cấu trúc. Sau khi gỡ cụm chỉ số và ngày tháng, câu chỉ còn những từ này thì
+# từ điển đã giải thích hết câu hỏi. Còn từ khác ("trung bình", "giá trị", "thực tế", "cơ cấu"…) thì
+# câu hỏi có thể hỏi một đại lượng khác: không tin từ điển (hỏi lại, hoặc bước ngữ nghĩa nếu bật).
+FILLER = set('''
+bao nhiêu mấy với so sánh vs versus theo cho mình tính xem là chốt trong được hết có còn cuối đến tới đầu ngày
+tháng năm kỳ nhóm đã đang sao giúp của ở ra vậy thế nào nhé nha nhỉ nè ạ rồi luôn em anh chị tôi tui bên team và
+hay hoặc thì nếu khi cả kể cái từng mỗi chia phân tách bảng nhìn tổng cộng tại as of cut off vào bị là được đi
+lead leads cohort tạo thắng won rớt mất lost nợ tuổi aging kênh nguồn source channel nhân viên phụ trách sales sale
+owner người bán breakdown chênh lệch tăng giảm khác biệt khách hàng tiền số hóa đơn invoice xuất thuế web fb event
+referral website facebook phát sinh hành net trừ sau ròng refund hoàn by từ cty công ty doanh nghiệp tổng số lượng
+hiện giờ lúc bây kiểm tra cần biết muốn hỏi coi check báo cáo report số liệu con ta chúng
+trạng thái cũ treo chưa ký nhau hồi tờ bạn
+'''.split())
+
+
+def residual(rest, tenant):
+    """Từ nội dung còn lại sau khi gỡ cụm chỉ số, ngày tháng và từ đệm."""
+    from crm_tools import TENANT_NAMES
+    for phrase, _ in PHRASES:
+        rest = re.sub(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', ' ', rest)
+    own = set(norm(TENANT_NAMES.get(tenant, '')).split())
+    return [w for w in re.findall(r'[^\W\d_]+', rest) if w not in FILLER and w not in own]
+
+
+RATE_WORDS = {'phần', 'trăm', 'tỷ', 'tỉ', 'lệ'}
+
+
+def _tool(call, rest, tenant, slots):
+    left = residual(rest, tenant)
+    if call['args'].get('metric') == 'cohort_win_rate_percent':
+        left = [w for w in left if w not in RATE_WORDS]
+    if left:
+        return {'kind': 'clarify', 'reason': 'Câu hỏi có chi tiết chưa hiểu: ' + ', '.join(dict.fromkeys(left)) +
+                '. Hãy hỏi bằng tên chỉ số trong danh mục.', 'slots': slots}
+    return {'kind': 'tool', 'call': call}
+
+
 def _out(kind, reason):
     return {'kind': kind, 'reason': reason}
 
@@ -273,38 +310,54 @@ def route(q, tenant='an-phu'):
         if not COMPARE.search(rest) and ' và ' not in rest:
             return _out('clarify', 'Có hai tháng: muốn so sánh hay xem một tháng?')
         if len(ms) != 1 or AGING.search(rest) or BY_SOURCE.search(rest) or BY_OWNER.search(rest):
-            return _out('clarify', 'So sánh cần đúng một chỉ số trong danh mục.')
+            r = _out('clarify', 'So sánh cần đúng một chỉ số trong danh mục.')
+            if not ms and not as_of:
+                r['slots'] = {'month': months[0], 'other_month': months[1]}
+            return r
         if as_of:
             return _out('clarify', 'So sánh dùng chốt cuối mỗi tháng: không nhận ngày chốt riêng.')
-        return {'kind': 'tool', 'call': {'tool': 'compare', 'args': {
-            'metric': ms[0], 'month': months[0], 'other_month': months[1]}}}
+        return _tool({'tool': 'compare', 'args': {'metric': ms[0], 'month': months[0], 'other_month': months[1]}},
+                     rest, tenant, {'month': months[0], 'other_month': months[1]})
     if len(months) > 2:
         return _out('clarify', 'Nhiều hơn hai tháng: hãy hỏi từng tháng.')
     args = {'month': months[0]}
     if as_of:
         args['as_of'] = as_of
+    slots = dict(args)
     if AGING.search(rest):
-        return {'kind': 'tool', 'call': {'tool': 'aging', 'args': args}}
+        return _tool({'tool': 'aging', 'args': args}, rest, tenant, slots)
     by = 'source' if BY_SOURCE.search(rest) or named == 'source' else 'owner' if BY_OWNER.search(rest) else None
     if by:
         if any(m.endswith('_vnd') or m == 'invoice_count' for m in ms):
             return _out('refuse', 'Chỉ phân nhóm được lead và tỷ lệ thắng, không phân nhóm số tiền.')
-        return {'kind': 'tool', 'call': {'tool': 'breakdown', 'args': dict(args, by=by)}}
+        return _tool({'tool': 'breakdown', 'args': dict(args, by=by)}, rest, tenant, slots)
     if len(ms) > 1:
         return _out('clarify', 'Câu hỏi có nhiều chỉ số: hãy hỏi từng chỉ số.')
     if not ms:
-        return _out('clarify', 'Không rõ chỉ số: hãy nêu tên chỉ số trong danh mục.')
-    return {'kind': 'tool', 'call': {'tool': 'kpi', 'args': dict(args, metric=ms[0])}}
+        return dict(_out('clarify', 'Không rõ chỉ số: hãy nêu tên chỉ số trong danh mục.'), slots=slots)
+    return _tool({'tool': 'kpi', 'args': dict(args, metric=ms[0])}, rest, tenant, slots)
 
 
-def ask(session, q):
+def resolve(q, tenant, proposer=None):
+    """route, rồi (nếu bật --semantic) cho crm_semantic đề xuất mục khi route chỉ thiếu chỉ số.
+    Trả (route_result, note|None)."""
+    r = route(q, tenant)
+    if r['kind'] == 'clarify' and r.get('slots') and proposer is not None:
+        got = proposer.propose(q, r['slots'])
+        if got:
+            return {'kind': 'tool', 'call': got[0]}, got[1]
+    return r, None
+
+
+def ask(session, q, proposer=None):
     """route rồi execute. Trả (kind, text). kind thêm 'deny' khi phiên không có quyền."""
     from crm_tools import ToolError, execute, render
-    r = route(q, session.tenant)
+    r, note = resolve(q, session.tenant, proposer)
     if r['kind'] != 'tool':
         return r['kind'], r['reason']
     try:
-        return 'tool', render(execute(session, r['call']))
+        text = render(execute(session, r['call']))
+        return 'tool', text + ('\n' + note if note else '')
     except PermissionError as e:
         return 'deny', f'Không có quyền: {e}'
     except ToolError as e:

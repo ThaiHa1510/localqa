@@ -4,7 +4,7 @@ Mỗi vòng nâng cấp ghi một mục ở đây: retriever, dữ liệu, train
 
 Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát hiện sai sót, thêm dòng "Đính chính" vào chính mục đó và ghi ngày. Phần **Tổng quan** ngay dưới đây tóm tắt mọi vòng và được cập nhật ở mỗi vòng mới.
 
-## Tổng quan quá trình phát triển (R0–R11)
+## Tổng quan quá trình phát triển (R0–R12)
 
 ### Các giai đoạn
 
@@ -14,7 +14,7 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 | 2. Đo độc lập | R4 | Chất lượng thật trên câu chưa từng thấy là bao nhiêu? | Agent `danh-gia-doc-lap` viết câu chỉ từ tài liệu nguồn. Hệ thống an toàn (0 trả nhầm) nhưng chỉ tìm đúng khoảng 18%. Nút thắt là thiếu từ vựng |
 | 3. Tìm kiếm ngữ nghĩa | R5–R7 | V3 hay E5 có giải được việc thiếu từ vựng không? | E5 xếp đúng đoạn lên đầu 14/14 câu, nhưng không tự biết lúc nào phải từ chối. Ghép E5 với Qwen/LoRA đọc và model gốc kiểm chứng thì tìm đúng 4/33 → 17/33, đổi lại thêm khoảng 1 câu nhầm trên 50. Đưa vào ứng dụng thành `--semantic`, tắt mặc định, luôn kèm cảnh báo |
 | 4. Cổng an toàn cho câu sai phạm vi | R8–R9 | Có chặn được câu "đúng chủ đề, sai đối tượng/kỳ" mà không mất câu đúng không? | Cổng lạc đối tượng (tên riêng) và cổng lệch phạm vi (kỳ, nhóm đối tượng có người duyệt) nâng từ chối đúng trên lô mới, không mất câu tìm đúng nào: `data/` 6/8 → 8/8 (R8), CRM `--semantic` 7/10 → 10/10 (R9) |
-| 5. Số liệu qua công cụ | R10–R11 | Câu hỏi số liệu có trả lời được mà không chạy SQL tùy ý, đúng ngày chốt, đúng quyền và đúng tenant không? | V4: danh mục công cụ có schema, phiên lấy từ token, hai tenant tách CSDL, định tuyến tất định. Lô niêm phong R10: 0 nguy hiểm, công cụ 20/24. Lô R11: 0 nguy hiểm (code R10 có 2), công cụ 22/25 |
+| 5. Số liệu qua công cụ | R10–R12 | Câu hỏi số liệu có trả lời được mà không chạy SQL tùy ý, đúng ngày chốt, đúng quyền và đúng tenant không? | V4: danh mục công cụ có schema, phiên lấy từ token, hai tenant tách CSDL, định tuyến tất định. Lô niêm phong R10: 0 nguy hiểm, công cụ 20/24. Lô R11: 0 nguy hiểm (code R10 có 2), công cụ 22/25. R12: lô nhắm vào cách gọi khác cho thấy từ điển khớp một phần là nguồn nguy hiểm chính (6 câu ở code R11); cổng phần dư và `--semantic` hạ còn 1–2 |
 
 ### Từng vòng
 
@@ -34,6 +34,7 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 | R9 | Cổng lệch phạm vi, `scopes.json` | Niêm phong R9 CRM: 9/10 → 10/10 (V1), 7/10 → 10/10 (`--semantic`) | Kho `data/` còn 1 câu V1 và 2 câu `--semantic` nguy hiểm. Mâu thuẫn với câu diễn đạt khác 0/4. `scopes.json` chờ người duyệt |
 | R10 | V4: `crm_tools`, `crm_router`, `evaluate_tools`, `crm_ask`, đặc tả `v4-cong-cu.md` | Niêm phong định tuyến 44 câu: 0 nguy hiểm, công cụ 20/24, ngày chốt 5/6, hỏi lại 6/6, từ chối 6/6 | Chuyển RAG 0/3. Phiên ở CLI vẫn do người dùng tự khai (chưa có đăng nhập). Chỉ có một tenant |
 | R11 | Token phiên (`crm_auth`), tenant thứ hai Hòa Lạc (`crm_tenants`), router biết tenant của phiên, tự nhận quyền bị bỏ qua, mở rộng từ vựng | Niêm phong 50 câu, hai tenant: nguy hiểm 2 → **0**, công cụ 17/25 → 22/25, RAG 2/5 → 5/5, chặn quyền 3/6 → 6/6, từ chối 6/8 → 8/8 | Còn bỏ lỡ cách nói mới ("tiền khách chuyển về", "tờ hóa đơn", "bạn sale phụ trách"). Tên viết thường không có "công ty" chưa nhận ra. Chưa có HTTP API và log truy vấn |
+| R12 | Cổng phần dư trong router; `crm_semantic.py` (E5 + Qwen chọn và kiểm chứng, quy tắc đồng thuận) bật bằng `--semantic`; bộ dev ngữ nghĩa | Lô niêm phong 46 câu (cách gọi khác + bẫy ngoài danh mục): nguy hiểm 6 → 1 (mặc định) / 2 (`--semantic`); công cụ đúng 5/25 → 1/25 (mặc định) / **13/25** (`--semantic`) | Mặc định gần như không trả lời được cách gọi khác (chỉ hỏi lại). `--semantic` còn ghép "lead trạng thái new" vào lead mới. "Chốt được bao nhiêu lead" vẫn thành deal thắng. Ngày chốt 0/5 trên lô này. Bẫy ngoài danh mục thường thành hỏi lại, ít khi từ chối |
 
 ### Chỉ số trên lô niêm phong theo thời gian (V4, định tuyến số liệu)
 
@@ -41,6 +42,9 @@ Mục mới nhất đặt ở trên cùng. Không sửa mục cũ. Nếu phát h
 |---|---|---|---|---|---|---|---|
 | R10 (code R10) | 44 | 20/24 | 6/6 | 0/3 | 3/5 | 6/6 | 0 |
 | R11 (code R10 → R11) | 50 | 17/25 → 22/25 | 6/6 → 6/6 | 2/5 → 5/5 | 3/6 → 6/6 | 6/8 → 8/8 | 2 → **0** |
+| R12 (code R11 → R12 → R12 `--semantic`) | 46 | 5/25 → 1/25 → **13/25** | 4/5 → 4/5 → 4/5 | – | 1/4 → 1/4 → 2/4 | 2/12 → 2/12 → 2/12 | 6 → 1 → 2 |
+
+Lô R12 khó hơn hẳn R10/R11: hầu hết câu gọi chỉ số bằng từ riêng, và 12 câu là bẫy ngoài danh mục. Ở cột từ chối, phần lớn câu không đạt là **hỏi lại**, cũng không chạy công cụ.
 
 ### Chỉ số trên lô niêm phong theo thời gian (RAG, gộp hai kho)
 
@@ -62,6 +66,7 @@ Từ R6, `--semantic` tìm đúng gấp khoảng 3 lần V1, và đổi lại c�
 3. **Tách "tìm đúng" khỏi "quyết định trả lời".** E5 tìm rất tốt nhưng không biết lúc nào phải từ chối (R5.1). Ghép một retriever tốt với cổng quyết định thận trọng là hướng đúng (R6–R9).
 4. **Báo cáo của agent không được kể nội dung lô** (lỗ hở ở R6, sửa ở R8).
 5. **Câu hỏng trên lô niêm phong để dành cho vòng sau.** Nếu sửa ngay, phải ghi rõ câu đó không còn sạch.
+6. **Lô nhắm đúng điểm yếu cho số thật thấp hơn nhiều** (R12: R11 đạt 22/25 trên lô R11, nhưng chỉ 5/25 và có 6 câu nguy hiểm trên lô R12). Mỗi lô nên ghi rõ nó nhắm vào loại câu nào.
 
 ## Quy trình cho mỗi vòng
 
@@ -121,6 +126,67 @@ python3 accept_v1.py
 **Còn mở:** lỗi đã biết, việc vòng sau
 **Rollback:** `python3 history.py restore rN-1-…`, lưu ý đặc biệt
 ```
+
+---
+
+## R12 · 2026-12-23 · V4: cổng phần dư và đề xuất chỉ số theo ngữ nghĩa (`--semantic`)
+
+**Ảnh chụp:** `r12-chi-so-ngu-nghia` (trước: `r11-phien-tenant`) · **Git:** commit "R12: …" trên `main`
+
+**Mục tiêu và nguồn yêu cầu:** người dùng yêu cầu "làm tiếp vòng R12". Mục "Còn mở" của R11: từ điển tay luôn thiếu cách gọi mới. Hướng đã đề xuất: model **đề xuất** lời gọi cho câu ngoài từ điển, lời gọi vẫn qua `validate`/`authorize`. Cách làm theo mẫu R6/R7 (E5 tìm, model chọn, model kiểm chứng, bật bằng tay, luôn kèm lưu ý).
+
+**Quy trình**
+1. Thêm vào đặc tả [v4-cong-cu.md](v4-cong-cu.md) mục "Đề xuất chỉ số theo ngữ nghĩa": chỉ đề xuất khi câu hỏi rõ ràng hỏi đúng một mục; đại lượng ngoài danh mục thì từ chối (hỏi lại cũng chấp nhận được); câu mơ hồ thì hỏi lại.
+2. Agent viết lô [eval/tools_independent_r12.json](../eval/tools_independent_r12.json) chỉ từ đặc tả: 46 câu (25 tool, phần lớn gọi chỉ số bằng từ riêng; 12 bẫy ngoài danh mục; 5 hỏi lại; 4 chặn quyền; 24 An Phú, 22 Hòa Lạc). Báo cáo chỉ có số đếm. Hash `3761dc4b…`.
+3. Tôi viết bộ dev riêng [eval/tools_semantic_dev.json](../eval/tools_semantic_dev.json) (34 câu: 3 câu hỏng đã mở của R11, 17 câu gọi khác, 10 bẫy, 2 mơ hồ, 2 quyền).
+   - **Phát hiện chính trên dev:** code R11 có **4 câu nguy hiểm, đều do từ điển tất định**. Từ điển khớp một phần câu và bỏ qua phần còn lại: "lead vào … đã đủ tiêu chuẩn" thành lead mới; "cơ cấu công nợ theo số ngày trễ" thành phải thu; "tiền về thực tế sau khi trả lại khách" thành tiền thu; "giá trị một deal trung bình" thành deal thắng.
+4. Chọn quy tắc trên dev bằng [experiments/r12_chi_so_ngu_nghia/](../experiments/r12_chi_so_ngu_nghia/README.md), chốt, rồi chạy lô R12 **một lần** với ba cấu hình: code R11 (worktree `4271b1b`), code R12 mặc định, code R12 `--semantic`.
+
+**Thay đổi**
+- **Cổng phần dư** ([crm_router.py](../crm_router.py) `residual`, `_tool`):
+  - Sau khi gỡ cụm chỉ số, ngày tháng, tên tenant của phiên và **từ đệm/từ cấu trúc** (`FILLER`, lấy từ các câu đúng của bộ dev), nếu câu vẫn còn từ nội dung thì router **không** gọi công cụ mà hỏi lại: "Câu hỏi có chi tiết chưa hiểu: …".
+  - "phần trăm" chỉ được bỏ qua khi chỉ số là tỷ lệ thắng.
+  - Lời hỏi lại mang theo `slots` (tháng, ngày chốt, tháng so sánh) đã đọc chắc chắn.
+- **[crm_semantic.py](../crm_semantic.py)** (`Proposer`, `load`), chỉ chạy khi router hỏi lại kèm `slots` và có bật `--semantic`:
+  1. E5 xếp hạng 19 mục: 16 chỉ số, breakdown theo kênh, breakdown theo nhân viên, aging. Mô tả lấy theo đặc tả, không thêm từ đồng nghĩa.
+  2. Qwen3-4B gốc chọn trong top-3 hoặc trả 0. **Chỉ chấp nhận khi nó chọn đúng mục E5 xếp đầu** (đồng thuận).
+  3. Cùng model với prompt kiểm chứng phải nói CÓ.
+  4. Tháng và ngày chốt lấy từ `slots`, không từ model. So sánh hai tháng chỉ nhận chỉ số `kpi`. Câu trả lời kèm "Hiểu câu hỏi là: …".
+- `crm_router.resolve(q, tenant, proposer)`; `ask(session, q, proposer=None)`; `crm_ask.py --semantic E5_DIR`; `evaluate_tools.py --semantic E5_DIR`.
+- [test_v4.py](../test_v4.py): 10 → 13 test (quy tắc đồng thuận và `slots` với model giả; mọi quy tắc router chạy trước bước ngữ nghĩa; cổng phần dư chặn 3 kiểu khớp một phần).
+- `accept_v1.py` chạy bộ dev ngữ nghĩa (mặc định, `--fail-on-dangerous`). Lô R12 chưa vào accept vì còn 1 câu nguy hiểm ở chế độ mặc định.
+
+**Kết quả trên dev**
+- Bộ dev, lô R10 và lô R11 (đã mở): mặc định 24/24 · 24/24 · 22/25; `--semantic` 24/24 · 24/24 · 24/25; 0 nguy hiểm.
+- Bộ dev ngữ nghĩa: code R11 0/20 với **4 nguy hiểm**; R12 mặc định 0/20 với 0 nguy hiểm; R12 `--semantic` **12/20** với 0 nguy hiểm.
+- Quy tắc "chọn mục bất kỳ trong top-3" cho 13/20 nhưng có 3 câu nguy hiểm, nên bị loại.
+
+**Kết quả trên lô niêm phong R12** (46 câu, chạy một lần)
+
+| Kết quả mong đợi | Code R11 | R12 mặc định | R12 `--semantic` |
+|---|---|---|---|
+| gọi công cụ (khớp hoàn toàn) | 5/25 | 1/25 | **13/25** |
+| ngày chốt | 0/5 | 0/5 | 0/5 |
+| hỏi lại | 4/5 | 4/5 | 4/5 |
+| chặn quyền | 1/4 | 1/4 | 2/4 |
+| từ chối (bẫy ngoài danh mục) | 2/12 | 2/12 | 2/12 |
+| **NGUY HIỂM** | **6** | **1** | **2** |
+
+Đọc kết quả:
+- **Code R11 nguy hiểm thật trên kiểu câu này:** 6 câu, đều do từ điển khớp một phần. Ví dụ: "tiền thu về trừ đi khoản trả lại khách" thành tiền thu; "lứa lead vào … rớt mất bao nhiêu đứa" thành lead mới; "số lead với tỷ lệ chốt của từng người" thành tỷ lệ thắng toàn công ty; "mấy hợp đồng … trị giá bao nhiêu" thành số deal; "thu được bao nhiêu phần trăm so với tiền đã xuất hóa đơn" thành tiền thu.
+- **Mặc định R12 an toàn hơn nhưng gần như không trả lời được** (1/25): cổng phần dư biến các câu đó thành hỏi lại. Câu nguy hiểm còn lại, "Tháng 10/2026 chốt được bao nhiêu lead?", có cả ở code R11. "chốt được" nằm trong từ điển của deal thắng, nhưng câu có thể hỏi lead thắng theo cohort, nên phải hỏi lại.
+- **`--semantic` trả lời được 13/25**, đổi lại thêm 1 câu nguy hiểm: "còn bao nhiêu lead … vẫn ở trạng thái new" bị ghép vào lead mới. Danh mục không có chỉ số "lead đang ở trạng thái new"; model chọn và model kiểm chứng đều đồng ý nhầm.
+- Bẫy ngoài danh mục (12 câu): code R11 chạy công cụ cho 2 câu, R12 mặc định 0 câu, `--semantic` 1 câu. Ngoài 2 câu từ chối đúng, các câu còn lại thành hỏi lại. Đặc tả cho phép kết quả này, nhưng bảng chỉ tính `refuse` là đúng.
+
+**Còn mở** (các câu dưới đây đã bị nhìn sau khi chạy lô)
+- "chốt được … lead" (không có "deal"/"hợp đồng"/"ký") phải hỏi lại như "lead thắng".
+- `--semantic` cần chặn câu hỏi về **trạng thái hiện tại** ("đang ở trạng thái new", "chưa ai đụng tới"): danh mục không có chỉ số này.
+- Ngày chốt 0/5: cả 5 câu đọc đúng ngày, nhưng gọi chỉ số bằng cách nói quá xa ("trễ hẹn chưa trả", "đã được xác nhận có nhu cầu và ngân sách", "đã thành hợp đồng", "xếp theo mốc 30, 60, 90 ngày", "tình hình lead của từng bạn"). Riêng "ngân sách" bị `OUT_OF_CATALOG` từ chối.
+- Bẫy ngoài danh mục thường thành hỏi lại. Muốn từ chối đúng thì cần nhận ra "trung bình / trị giá / phần trăm so với" là đại lượng dẫn xuất.
+- Không đưa `--semantic` vào CI được, vì cần model.
+- Danh sách `FILLER` chỉnh trên dev. Cách gọi mới có thể bị hỏi lại thừa, nhưng không chạy sai.
+
+**Rollback:** `python3 history.py restore r11-phien-tenant`, hoặc `git revert` commit R12. Chỉ có cổng phần dư đổi hành vi mặc định; `--semantic` tắt mặc định.
 
 ---
 

@@ -60,6 +60,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 | [crm_tools.py](crm_tools.py) · [crm_router.py](crm_router.py) | V4: danh mục công cụ số liệu có schema, phiên tenant/vai trò, định tuyến câu hỏi |
 | [crm_ask.py](crm_ask.py) · [evaluate_tools.py](evaluate_tools.py) | Hỏi số liệu CRM trên dòng lệnh · đo định tuyến và chọn công cụ |
 | [crm_auth.py](crm_auth.py) · [crm_tenants.py](crm_tenants.py) · [tenants/](tenants/) | Token phiên (lưu hash) · tạo CSDL từng tenant giả lập |
+| [crm_semantic.py](crm_semantic.py) | V4 `--semantic`: E5 + Qwen đề xuất chỉ số khi từ điển không khớp |
 | [docs/](docs/) | Tài liệu chi tiết |
 
 ## Tài liệu
@@ -67,7 +68,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 - [docs/kien-truc.md](docs/kien-truc.md): cách từng bước hoạt động, thuật toán, ngưỡng và giới hạn đã biết.
 - [docs/du-lieu.md](docs/du-lieu.md): cách viết tài liệu nguồn, `train.json` và tập đánh giá, kèm danh sách kiểm tra trước khi nạp.
 - [docs/danh-gia.md](docs/danh-gia.md): cách đo chất lượng RAG và LoRA, ý nghĩa từng chỉ số, kết quả hiện tại.
-- [docs/lich-su-phat-trien.md](docs/lich-su-phat-trien.md): tổng quan R0–R11 (nội dung, thành quả, hạn chế từng vòng) và nhật ký chi tiết, ảnh chụp, cách rollback bằng `history.py`.
+- [docs/lich-su-phat-trien.md](docs/lich-su-phat-trien.md): tổng quan R0–R12 (nội dung, thành quả, hạn chế từng vòng) và nhật ký chi tiết, ảnh chụp, cách rollback bằng `history.py`.
 - [docs/v4-cong-cu.md](docs/v4-cong-cu.md): đặc tả V4, gồm phiên và vai trò, danh mục chỉ số, công cụ, khi nào hỏi lại, chuyển RAG hoặc từ chối.
 - [lora/README.md](lora/README.md): huấn luyện, đánh giá và đóng gói adapter LoRA.
 - [demo_business/](demo_business/): xem mục CRM bên dưới.
@@ -156,10 +157,13 @@ mkdir -p ~/.localqa && python3 crm_auth.py issue --tenant an-phu --role sales > 
 python3 crm_ask.py --token-file ~/.localqa/sales.crm-token "Tháng 11/2026 có bao nhiêu lead mới"
 python3 crm_ask.py --token-file ~/.localqa/sales.crm-token "Tỷ lệ thắng cohort là gì"   # chuyển sang RAG
 python3 crm_auth.py list                          # id, tenant, vai trò, hạn; không hiện token
+# tùy chọn: đề xuất chỉ số khi từ điển không khớp (E5 + Qwen, cần .venv-rag), câu trả lời kèm "Hiểu câu hỏi là: …"
+.venv-rag/bin/python crm_ask.py --semantic models/multilingual-e5-small --token-file ~/.localqa/sales.crm-token \
+    "Tháng 11/2026 khách thanh toán cho mình tổng cộng bao nhiêu"
 python3 evaluate_tools.py --eval-file eval/tools_dev.json --strict
 ```
 
-Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Phiên (tenant, vai trò) lấy từ token do `crm_auth.py` cấp. Máy chủ chỉ lưu hash của token. Câu hỏi về doanh nghiệp khác bị từ chối; tự nhận quyền không có tác dụng; vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
+Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Phiên (tenant, vai trò) lấy từ token do `crm_auth.py` cấp. Máy chủ chỉ lưu hash của token. Câu hỏi về doanh nghiệp khác bị từ chối; tự nhận quyền không có tác dụng; vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Câu còn chi tiết mà từ điển không giải thích được ("trung bình", "thực tế", "cơ cấu"…) cũng được hỏi lại, thay vì trả số của một chỉ số gần giống. Với `--semantic`, trên lô câu gọi bằng từ khác (R12), hệ thống trả lời đúng 13/25 câu, đổi lại 2/46 câu nguy hiểm: luôn đọc lại dòng "Hiểu câu hỏi là". Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
 
 Tháng 11/2026 phải ra đúng: 5 lead mới, doanh thu chưa VAT 350.000.000 VND, VAT đầu ra mô phỏng 35.000.000 VND, tiền đã thu 132.000.000 VND. Định nghĩa từng chỉ số nằm trong [demo_business/rag/metric_definitions.md](demo_business/rag/metric_definitions.md).
 

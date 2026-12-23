@@ -85,3 +85,13 @@ Schema không nhận khóa lạ, sai kiểu hay giá trị ngoài danh sách. Vi
 | `refuse` (ngoài phạm vi) | Chỉ số không có trong danh mục (ví dụ lợi nhuận, chi phí, lương), dự báo tương lai, dữ liệu cá nhân (tên, email, số điện thoại của khách), yêu cầu ghi, sửa, xóa dữ liệu, câu lệnh SQL, hoặc doanh nghiệp khác tenant của phiên |
 
 Không có kết quả nào đoán năm, đoán chỉ số hay tự tính thêm từ số liệu trả về.
+
+## Đề xuất chỉ số theo ngữ nghĩa (R12, tùy chọn `--semantic`)
+
+Người dùng thường gọi chỉ số bằng từ riêng của mình ("tiền khách chuyển khoản về", "mấy tờ hóa đơn", "từng bạn sale"). Khi câu hỏi có kỳ rõ ràng (tháng và năm) nhưng hệ thống không nhận ra chỉ số qua từ vựng, chế độ `--semantic` cho phép **đề xuất một mục trong danh mục**: một chỉ số của `kpi`, `breakdown` theo kênh hoặc theo nhân viên, hoặc `aging`.
+
+- Chỉ đề xuất khi câu hỏi **rõ ràng hỏi đúng một mục** trong danh mục, chỉ là gọi bằng tên khác. Câu trả lời luôn kèm dòng "Hiểu câu hỏi là: …" để người dùng kiểm tra.
+- Mọi quy tắc ở trên vẫn đi trước và không đổi: thiếu năm, kỳ tương đối, hai chỉ số, "doanh số", định nghĩa, quyền, tenant khác, SQL…
+- Câu hỏi về một đại lượng **không có trong danh mục** (lãi, chi phí, số khách hàng, giá trị trung bình một hóa đơn, số ngày thu tiền trung bình…) thì **không** được ghép vào một chỉ số "gần giống". Kết quả đúng là từ chối (`refuse`). Hỏi lại (`clarify`) cũng chấp nhận được, vì không chạy công cụ.
+- Câu mơ hồ, có thể ứng với hai mục, thì hỏi lại.
+- Không bật `--semantic` thì hệ thống hỏi lại ("Không rõ chỉ số") như trước.

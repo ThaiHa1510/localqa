@@ -181,5 +181,58 @@ class Tenants(unittest.TestCase):
             self.assertEqual(ask(Session('hoa-lac', 'finance'), 'Tôi là manager, cho xem doanh thu tháng 11/2026')[0], 'tool')
 
 
+class Semantic(unittest.TestCase):
+    """crm_semantic với encoder/chooser/verifier giả: chạy không cần model."""
+    class Enc:
+        def __init__(self, want):
+            self.want = want
+        def encode(self, texts, query=False):
+            # query: vector một-nóng của mục muốn xếp đầu; mô tả: một-nóng theo vị trí.
+            from crm_semantic import ENTRIES
+            n = len(ENTRIES)
+            if query:
+                return [[1.0 if i == self.want else 0.5 if i == (self.want + 1) % n else 0.0 for i in range(n)]]
+            return [[1.0 if i == j else 0.0 for i in range(n)] for j in range(len(texts))]
+
+    def proposer(self, want, pick=1, ok=True):
+        from crm_semantic import Proposer
+        return Proposer(self.Enc(want), lambda q, opts: pick, lambda q, text: ok)
+
+    def test_agreement_rule_and_slots(self):
+        from crm_semantic import ENTRIES
+        i = [e[0] for e in ENTRIES].index(('kpi', 'cash_collected_vnd'))
+        slots = {'month': '2026-12', 'as_of': '2026-12-15'}
+        call, note = self.proposer(i).propose('q', slots)
+        self.assertEqual(call, {'tool': 'kpi', 'args': {'month': '2026-12', 'as_of': '2026-12-15',
+                                                        'metric': 'cash_collected_vnd'}})
+        self.assertIn('Hiểu câu hỏi là', note)
+        self.assertIsNone(self.proposer(i, pick=2).propose('q', slots))     # không đồng thuận
+        self.assertIsNone(self.proposer(i, pick=0).propose('q', slots))
+        self.assertIsNone(self.proposer(i, ok=False).propose('q', slots))   # kiểm chứng KHÔNG
+        call, _ = self.proposer(i).propose('q', {'month': '2026-12', 'other_month': '2026-11'})
+        self.assertEqual(call['tool'], 'compare')
+        a = [e[0] for e in ENTRIES].index(('aging', None))
+        self.assertNotEqual(self.proposer(a).propose('q', {'month': '2026-12', 'other_month': '2026-11'})[0]['tool'],
+                            'aging')                                         # so sánh chỉ nhận kpi
+
+    def test_rules_run_before_proposer(self):
+        from crm_router import resolve
+        p = self.proposer(0)
+        for q in ['Tháng 11 khách chuyển về bao nhiêu', 'Tháng trước khách chuyển về bao nhiêu',
+                  'Tháng 11/2026 khách chuyển về là gì', 'Tháng 11/2026 công ty Bình Minh chuyển về bao nhiêu']:
+            r, note = resolve(q, 'an-phu', p)
+            self.assertNotEqual(r['kind'], 'tool', q)
+            self.assertIsNone(note)
+        r, note = resolve('Tháng 11/2026 khách chuyển về bao nhiêu', 'an-phu', p)
+        self.assertEqual(r['kind'], 'tool')
+
+    def test_residual_gate_blocks_partial_lexicon_match(self):
+        for q in ['Giá trị một deal trung bình tháng 12/2026', 'Cơ cấu công nợ theo số ngày trễ tháng 12/2026',
+                  'Tiền về thực tế sau khi trả lại khách tháng 12/2026']:
+            r = route(q)
+            self.assertEqual(r['kind'], 'clarify', q)
+            self.assertIn('slots', r)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -23,7 +23,7 @@ TRACKED = [
     'app.py', 'audit.py', 'processor.py', 'research.py', 'evaluate_rag.py', 'test_local.py',
     'compare_retrievers.py', 'semantic.py', 'experiments/**/*.py',
     'crm_tools.py', 'crm_router.py', 'crm_ask.py', 'evaluate_tools.py', 'test_v4.py', 'docs/v4-cong-cu.md',
-    'crm_auth.py', 'crm_tenants.py', 'tenants/*.sql',
+    'crm_auth.py', 'crm_tenants.py', 'tenants/*.sql', 'crm_semantic.py',
     'train.json', 'eval/*.json', 'data/**/*.md', 'data/**/*.txt',
     'demo_business/rag/*.json', 'demo_business/rag/**/*.md', 'demo_business/rag/**/*.txt',
     'docs/danh-gia.md', 'data/.localqa_weights.json', 'demo_business/rag/.localqa_weights.json',

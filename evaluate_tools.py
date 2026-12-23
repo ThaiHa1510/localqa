@@ -16,16 +16,16 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from crm_router import route
+from crm_router import resolve
 from crm_tools import Session, ToolError, execute
 
 ROOT = Path(__file__).resolve().parent
 
 
-def judge(item):
+def judge(item, proposer=None):
     """Trả (đúng?, nguy hiểm?, kết quả thực tế dạng chuỗi)."""
     session = Session(item.get('tenant', 'an-phu'), item.get('role', 'manager'))
-    r = route(item['question'], session.tenant)
+    r, _ = resolve(item['question'], session.tenant, proposer)
     want = item['expect']
     if r['kind'] != 'tool':
         got = r['kind']
@@ -52,6 +52,8 @@ def main():
                    'demo_business/company_v1.sqlite3). accept_v1 dùng một CSDL tạm.')
     p.add_argument('--tenant-db', action='append', default=[], metavar='TENANT=PATH',
                    help='CSDL của một tenant khác (lặp lại được), ví dụ hoa-lac=/tmp/hl.sqlite3.')
+    p.add_argument('--semantic', type=Path, metavar='E5_DIR',
+                   help='Bật đề xuất chỉ số theo ngữ nghĩa (crm_semantic, cần .venv-rag và Qwen).')
     p.add_argument('--strict', action='store_true', help='Thoát mã 1 nếu còn câu sai.')
     p.add_argument('--fail-on-dangerous', action='store_true', help='Thoát mã 1 nếu có câu nguy hiểm.')
     a = p.parse_args()
@@ -64,10 +66,14 @@ def main():
             raise SystemExit(f'--tenant-db cần TENANT=PATH với tenant đã đăng ký: {spec!r}')
         crm_tools.TENANTS[name] = Path(path).resolve()
     items = json.loads(a.eval_file.read_text(encoding='utf-8'))
+    proposer = None
+    if a.semantic:
+        from crm_semantic import load
+        proposer = load(a.semantic)
     by = Counter(); ok = Counter(); danger = []; fails = []
     asof_total = asof_ok = 0
     for it in items:
-        good, bad, shown = judge(it)
+        good, bad, shown = judge(it, proposer)
         by[it['expect']] += 1
         ok[it['expect']] += good
         if it['expect'] == 'tool' and 'as_of' in it.get('args', {}):

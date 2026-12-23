@@ -32,13 +32,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('question')
     p.add_argument('--token-file', type=Path, help='Tệp chứa token (mặc định: biến LOCALQA_CRM_TOKEN).')
+    p.add_argument('--semantic', type=Path, metavar='E5_DIR',
+                   help='Đề xuất chỉ số theo ngữ nghĩa khi từ điển không khớp (cần .venv-rag và Qwen).')
     a = p.parse_args()
     token = a.token_file.read_text(encoding='utf-8') if a.token_file else os.environ.get('LOCALQA_CRM_TOKEN', '')
     try:
         s = session(token)
     except AuthError as e:
         raise SystemExit(f'Không mở được phiên: {e}')
-    kind, text = ask(s, a.question)
+    proposer = None
+    if a.semantic:
+        from crm_semantic import load
+        proposer = load(a.semantic)
+    kind, text = ask(s, a.question, proposer)
     if kind == 'rag':
         text = rag(a.question)
     print(text)
