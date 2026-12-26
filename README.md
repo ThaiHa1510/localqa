@@ -72,6 +72,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 - [docs/kien-truc.md](docs/kien-truc.md): cách từng bước hoạt động, thuật toán, ngưỡng và giới hạn đã biết.
 - [docs/du-lieu.md](docs/du-lieu.md): cách viết tài liệu nguồn, `train.json` và tập đánh giá, kèm danh sách kiểm tra trước khi nạp.
 - [docs/danh-gia.md](docs/danh-gia.md): cách đo chất lượng RAG và LoRA, ý nghĩa từng chỉ số, kết quả hiện tại.
+- [docs/thuat-ngu-va-kien-truc.md](docs/thuat-ngu-va-kien-truc.md): **đọc đầu tiên** nếu mới vào dự án. RAG là gì và vì sao cần, LLM, LoRA và các cách tinh chỉnh model, sơ đồ kiến trúc, vai trò từng tệp, bảng thuật ngữ.
 - [docs/lich-su-phat-trien.md](docs/lich-su-phat-trien.md): tổng quan R0–R14 (nội dung, thành quả, hạn chế từng vòng) và nhật ký chi tiết, ảnh chụp, cách rollback bằng `history.py`.
 - [docs/v4-cong-cu.md](docs/v4-cong-cu.md): đặc tả V4, gồm phiên và vai trò, danh mục chỉ số, công cụ, khi nào hỏi lại, chuyển RAG hoặc từ chối.
 - [lora/README.md](lora/README.md): huấn luyện, đánh giá và đóng gói adapter LoRA.
