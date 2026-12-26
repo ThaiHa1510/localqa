@@ -55,8 +55,10 @@ def issue(tenant, role, days=30, store=STORE, today=None):
         raise AuthError('Hạn dùng phải từ 1 đến 365 ngày.')
     token = secrets.token_urlsafe(32)
     data = _load(store)
-    expires = ((today or date.today()) + timedelta(days=int(days))).isoformat()
-    data[_hash(token)] = dict(tenant=tenant, role=role, expires=expires)
+    issued = today or date.today()
+    # R14: hạn N ngày gồm cả ngày cấp, nên ngày dùng cuối là ngày cấp + N - 1.
+    expires = (issued + timedelta(days=int(days) - 1)).isoformat()
+    data[_hash(token)] = dict(tenant=tenant, role=role, issued=issued.isoformat(), expires=expires)
     _save(store, data)
     return token
 
@@ -68,8 +70,11 @@ def session(token, store=STORE, today=None):
     entry = _load(store).get(_hash(token.strip()))
     if not entry:
         raise AuthError('Token không hợp lệ hoặc đã thu hồi.')
-    if (today or date.today()).isoformat() > entry['expires']:
+    now = (today or date.today()).isoformat()
+    if now > entry['expires']:
         raise AuthError('Token đã hết hạn.')
+    if now < entry.get('issued', now):
+        raise AuthError('Token chưa tới ngày dùng.')
     if entry['tenant'] not in TENANTS or entry['role'] not in ROLES:
         raise AuthError('Token gắn với tenant hoặc vai trò không còn đăng ký.')
     return Session(entry['tenant'], entry['role'])
@@ -96,7 +101,7 @@ def revoke(token_id, store=STORE):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    p = argparse.ArgumentParser(description=__doc__.split('\n')[0], allow_abbrev=False)
     p.add_argument('--store', type=Path, default=STORE)
     sub = p.add_subparsers(dest='cmd', required=True)
     i = sub.add_parser('issue')

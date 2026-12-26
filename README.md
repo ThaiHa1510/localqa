@@ -35,7 +35,10 @@ python3 app.py "Doanh thu Sen bao nhiêu"       # Chưa đủ bằng chứng
 python3 app.py "Giới hạn dung lượng tệp tải lên của Sen"   # báo hai nguồn mâu thuẫn
 python3 app.py                                  # chế độ hội thoại, Enter trống để thoát
 
-python3 -m unittest -v                          # kiểm thử
+python3 -m unittest -v test_local test_v4       # kiểm thử V1, V4
+python3 -m unittest discover -s demo_business  # kiểm thử CRM demo
+python3 -m unittest discover -s tests_processor # kiểm thử Processor V2 (cần .venv-processor)
+python3 accept_v1.py                            # cổng chấp nhận (gồm tất cả, như CI)
 python3 evaluate_rag.py                         # đo chất lượng trước và sau huấn luyện
 ```
 
@@ -69,7 +72,7 @@ python3 evaluate_rag.py                         # đo chất lượng trước v
 - [docs/kien-truc.md](docs/kien-truc.md): cách từng bước hoạt động, thuật toán, ngưỡng và giới hạn đã biết.
 - [docs/du-lieu.md](docs/du-lieu.md): cách viết tài liệu nguồn, `train.json` và tập đánh giá, kèm danh sách kiểm tra trước khi nạp.
 - [docs/danh-gia.md](docs/danh-gia.md): cách đo chất lượng RAG và LoRA, ý nghĩa từng chỉ số, kết quả hiện tại.
-- [docs/lich-su-phat-trien.md](docs/lich-su-phat-trien.md): tổng quan R0–R12 (nội dung, thành quả, hạn chế từng vòng) và nhật ký chi tiết, ảnh chụp, cách rollback bằng `history.py`.
+- [docs/lich-su-phat-trien.md](docs/lich-su-phat-trien.md): tổng quan R0–R14 (nội dung, thành quả, hạn chế từng vòng) và nhật ký chi tiết, ảnh chụp, cách rollback bằng `history.py`.
 - [docs/v4-cong-cu.md](docs/v4-cong-cu.md): đặc tả V4, gồm phiên và vai trò, danh mục chỉ số, công cụ, khi nào hỏi lại, chuyển RAG hoặc từ chối.
 - [lora/README.md](lora/README.md): huấn luyện, đánh giá và đóng gói adapter LoRA.
 - [demo_business/](demo_business/): xem mục CRM bên dưới.
@@ -111,7 +114,7 @@ uv venv --python 3.12 .venv-rag && uv pip install --python .venv-rag/bin/python 
 # Lưu ý: đoạn này được tìm theo ngữ nghĩa …
 ```
 
-Trên lô câu niêm phong R6, bước này nâng số câu tìm đúng từ 4/33 lên 17/33, nhưng thêm 1 câu trả nhầm trên 52 câu: dòng đúng chủ đề nhưng không trả lời điều được hỏi. **Luôn đọc lại câu trả lời có dòng Lưu ý.** Cần thêm `adapters/localqa-v2` (xem phần LoRA) và model `mlx-community/Qwen3-4B-Instruct-2507-4bit` trong cache Hugging Face. Ứng dụng chạy offline, không tải gì.
+Trên lô câu niêm phong R6, bước này nâng số câu tìm đúng từ 4/33 lên 17/33, nhưng thêm 2 câu sai trên 52 câu, đều ở kho CRM: 1 câu trả nhầm dòng (đúng chủ đề nhưng không trả lời điều được hỏi) và 1 câu trả lời khi phải từ chối. **Luôn đọc lại câu trả lời có dòng Lưu ý.** Cần thêm `adapters/localqa-v2` (xem phần LoRA) và model `mlx-community/Qwen3-4B-Instruct-2507-4bit` trong cache Hugging Face. Ứng dụng chạy offline, không tải gì.
 
 ## Thu thập bằng chứng web
 
@@ -164,7 +167,7 @@ python3 crm_auth.py list                          # id, tenant, vai trò, hạn;
 python3 evaluate_tools.py --eval-file eval/tools_dev.json --strict
 ```
 
-Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Phiên (tenant, vai trò) lấy từ token do `crm_auth.py` cấp. Máy chủ chỉ lưu hash của token. Câu hỏi về doanh nghiệp khác bị từ chối; tự nhận quyền không có tác dụng; vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Câu còn chi tiết mà từ điển không giải thích được ("trung bình", "thực tế", "cơ cấu"…) cũng được hỏi lại, thay vì trả số của một chỉ số gần giống. Câu hỏi một đại lượng không có trong danh mục (trung bình, thời gian, trạng thái hiện tại, hóa đơn hủy, giá trị hợp đồng…) bị từ chối (R13). Với `--semantic`, trên lô niêm phong R13 hệ thống trả lời đúng 20/23 câu cần công cụ và không có câu nguy hiểm; vẫn nên đọc lại dòng "Hiểu câu hỏi là". Mỗi câu hỏi ghi một dòng vào `tenants/crm_queries.jsonl` (tắt bằng `--no-log`). Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
+Câu hỏi chỉ được trả lời qua 4 công cụ có schema, gọi các SQL định sẵn trong `metrics_v1.py`. Không có đường chạy SQL tùy ý. Phiên (tenant, vai trò) lấy từ token do `crm_auth.py` cấp. Máy chủ chỉ lưu hash của token. Câu hỏi về doanh nghiệp khác bị từ chối; tự nhận quyền không có tác dụng; vai trò `sales` không xem được số tài chính. Thiếu năm, kỳ tương đối hoặc chỉ số mơ hồ thì hệ thống hỏi lại, không đoán. Câu còn chi tiết mà từ điển không giải thích được ("trung bình", "thực tế", "cơ cấu"…) cũng được hỏi lại, thay vì trả số của một chỉ số gần giống. Câu hỏi một đại lượng không có trong danh mục (trung bình, thời gian, trạng thái hiện tại, hóa đơn hủy, giá trị hợp đồng…) bị từ chối (R13). Với `--semantic`, trên lô niêm phong R13 hệ thống trả lời đúng 20/23 câu cần công cụ và không có câu nguy hiểm; vẫn nên đọc lại dòng "Hiểu câu hỏi là". Mỗi câu hỏi ghi một dòng vào `tenants/crm_queries.jsonl` (tắt bằng `--no-log`). Ngày chốt thiếu năm ("đến 15/12") thì hỏi lại; token không nhận trên dòng lệnh (R14). Xem [docs/v4-cong-cu.md](docs/v4-cong-cu.md).
 
 Tháng 11/2026 phải ra đúng: 5 lead mới, doanh thu chưa VAT 350.000.000 VND, VAT đầu ra mô phỏng 35.000.000 VND, tiền đã thu 132.000.000 VND. Định nghĩa từng chỉ số nằm trong [demo_business/rag/metric_definitions.md](demo_business/rag/metric_definitions.md).
 

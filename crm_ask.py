@@ -33,7 +33,8 @@ def rag(q):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    # R14: không nhận tên tùy chọn viết tắt ("--token" không được hiểu thành "--token-file").
+    p = argparse.ArgumentParser(description=__doc__.split('\n')[0], allow_abbrev=False)
     p.add_argument('question')
     p.add_argument('--token-file', type=Path, help='Tệp chứa token (mặc định: biến LOCALQA_CRM_TOKEN).')
     p.add_argument('--semantic', type=Path, metavar='E5_DIR',
@@ -41,7 +42,11 @@ def main():
     p.add_argument('--log', type=Path, default=crm_log.LOG, help='Tệp nhật ký truy vấn (mặc định %(default)s).')
     p.add_argument('--no-log', action='store_true', help='Không ghi nhật ký truy vấn.')
     a = p.parse_args()
-    token = a.token_file.read_text(encoding='utf-8') if a.token_file else os.environ.get('LOCALQA_CRM_TOKEN', '')
+    try:
+        token = a.token_file.read_text(encoding='utf-8') if a.token_file else os.environ.get('LOCALQA_CRM_TOKEN', '')
+    except (OSError, UnicodeDecodeError):
+        # Không in đường dẫn hay nội dung: người dùng có thể đã gõ nhầm token vào chỗ tên tệp.
+        raise SystemExit('Không đọc được tệp token.') from None
     try:
         s = session(token)
     except AuthError as e:

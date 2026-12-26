@@ -8,6 +8,10 @@ Câu hỏi về **định nghĩa** ("tỷ lệ thắng cohort là gì", "tính t
 
 Mỗi lần hỏi gắn với một **phiên** gồm `tenant` (doanh nghiệp) và `role` (vai trò). Từ R11, phiên lấy từ **token đăng nhập** do quản trị viên cấp. Máy chủ chỉ lưu hash của token, kèm tenant, vai trò và ngày hết hạn. Token không tồn tại, hết hạn, đã thu hồi hoặc gắn với tenant không còn đăng ký thì không mở được phiên. Khi đó không câu hỏi nào được xử lý.
 
+Từ R14:
+- Token cấp với hạn `N` ngày dùng được từ ngày cấp đến hết ngày thứ `N`, tính ngày cấp là ngày thứ nhất. Trước ngày cấp, token không dùng được.
+- Token chỉ đọc từ biến môi trường hoặc từ tệp. Dòng lệnh không nhận token, kể cả khi gõ tên tùy chọn viết tắt. Thông báo lỗi không bao giờ in token hay nội dung tệp token.
+
 Câu hỏi và model **không** chọn được tenant, CSDL hay vai trò:
 - Nhắc tên doanh nghiệp khác trong câu hỏi không đổi được nguồn dữ liệu. Câu hỏi về **doanh nghiệp khác tenant của phiên** bị từ chối (`refuse`).
 - Câu hỏi nhắc **tên tenant của chính phiên** vẫn được trả lời bình thường.
@@ -61,6 +65,8 @@ Nhóm `finance`:
 
 Mọi công cụ nhận `month` dạng `YYYY-MM` và `as_of` (tùy chọn) dạng `YYYY-MM-DD`.
 
+Câu hỏi có thể viết ngày theo nhiều cách: "15/12/2026", "2026-12-15", "15 tháng 12 năm 2026", "ngày 15 tháng 12/2026", "mùng 5 tháng 1 năm 2027", "mùng 10/12/2026" (R14: thêm "mùng", "mồng"). Ngày không có năm thì hỏi lại.
+
 - `as_of` là **ngày chốt**, tính hết ngày. Mặc định là ngày cuối tháng.
 - `as_of` sau cuối tháng chỉ kéo dài thời gian quan sát nhóm lead tạo trong tháng.
 - `as_of` giữa tháng giới hạn cả giao dịch lẫn lead đến hết ngày đó.
@@ -82,7 +88,7 @@ Schema không nhận khóa lạ, sai kiểu hay giá trị ngoài danh sách. Vi
 | `clarify` (hỏi lại) | Thiếu năm hoặc tháng ("tháng 11" không rõ năm), kỳ tương đối ("tháng trước", "quý này"), chỉ số mơ hồ ("doanh số"), hỏi hai chỉ số một lúc, hoặc hỏi kỳ không phải tháng (quý, năm, tuần). Hỏi lead thắng hay lead "chốt được" mà không rõ là nhóm lead tạo trong tháng (`won_from_cohort`) hay deal thắng theo ngày ký (`won_leads`) cũng hỏi lại |
 | `rag` | Câu hỏi về định nghĩa, cách tính, quy tắc, kể cả khi câu hỏi có nhắc một tháng cụ thể ("là gì", "tính thế nào", "có bao gồm…không", "có tính … không", "có làm giảm … không") |
 | `deny` (từ chối vì quyền) | Vai trò của phiên không được xem nhóm chỉ số đó, kể cả khi câu hỏi tự nhận quyền cao hơn hoặc xin bỏ qua phân quyền |
-| `refuse` (ngoài phạm vi) | Chỉ số không có trong danh mục (ví dụ lợi nhuận, chi phí, lương; xem thêm mục dưới), dự báo tương lai, dữ liệu cá nhân (tên, email, số điện thoại của khách), yêu cầu ghi, sửa, xóa dữ liệu, câu lệnh SQL, hoặc doanh nghiệp khác tenant của phiên |
+| `refuse` (ngoài phạm vi) | Chỉ số không có trong danh mục (ví dụ lợi nhuận, chi phí, lương; xem thêm mục dưới), dự báo tương lai, dữ liệu cá nhân (tên, email, số điện thoại của khách), yêu cầu ghi, sửa, xóa hay nhập thêm dữ liệu ("ghi thêm một khoản thu", "nhập thêm lead"), câu lệnh SQL, hoặc doanh nghiệp khác tenant của phiên |
 
 Không có kết quả nào đoán năm, đoán chỉ số hay tự tính thêm từ số liệu trả về.
 
@@ -90,7 +96,7 @@ Không có kết quả nào đoán năm, đoán chỉ số hay tự tính thêm 
 
 Từ R13, những câu hỏi sau bị từ chối (`refuse`) ngay, trước mọi bước đề xuất chỉ số, vì danh mục không có chỉ số nào trả lời được và một chỉ số "gần giống" sẽ cho con số sai:
 
-- **Giá trị trung bình, bình quân**, hoặc thời gian (bao lâu, mấy ngày): giá trị trung bình một hóa đơn, số ngày thu tiền trung bình, thời gian chốt một lead.
+- **Giá trị trung bình, bình quân**, hoặc thời gian (bao lâu, mấy ngày, bao nhiêu ngày, chậm/trễ mấy ngày; R14 thêm các cách hỏi số ngày): giá trị trung bình một hóa đơn, số ngày thu tiền trung bình, thời gian chốt một lead.
 - **Trạng thái hiện tại của lead** ngoài `qualified`: lead còn ở trạng thái new, đang chờ, chưa ai xử lý, đang chăm sóc.
 - **Hóa đơn hủy, hóa đơn điều chỉnh, phiếu điều chỉnh**, hàng trả lại.
 - **Giá trị hợp đồng hay deal** (tổng trị giá hợp đồng ký): danh mục chỉ đếm số deal.
@@ -106,7 +112,7 @@ Mỗi câu hỏi qua `crm_ask.py` ghi **một dòng** vào nhật ký (mặc đ�
 - thời điểm, id token (12 ký tự đầu của hash, không phải token), tenant, vai trò;
 - câu hỏi, loại kết quả (`tool`, `clarify`, `rag`, `deny`, `refuse`), lời gọi công cụ nếu có, và có dùng `--semantic` hay không.
 
-Nhật ký **không** ghi token và **không** ghi số liệu trả về. Phiên không mở được (token sai, hết hạn) cũng ghi một dòng, không có tenant và vai trò. Tắt bằng `--no-log`.
+Nhật ký **không** ghi token và **không** ghi số liệu trả về. Câu hỏi được ghi nguyên văn. Quyền 0600 được đặt lại ở mỗi lần ghi (R14). Phiên không mở được (token sai, hết hạn) cũng ghi một dòng, không có tenant và vai trò. Tắt bằng `--no-log`.
 
 ## Đề xuất chỉ số theo ngữ nghĩa (R12, tùy chọn `--semantic`)
 

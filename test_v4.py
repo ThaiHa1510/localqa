@@ -113,6 +113,11 @@ class Auth(unittest.TestCase):
             self.assertEqual(crm_auth.session(token + '\n', store, today=day).tenant, 'hoa-lac')
             with self.assertRaises(crm_auth.AuthError):
                 crm_auth.session(token, store, today=date(2026, 12, 31))
+            # R14: hạn 7 ngày gồm ngày cấp: dùng được 23–29/12, không dùng được 30/12 hay trước ngày cấp.
+            self.assertEqual(crm_auth.session(token, store, today=date(2026, 12, 29)).tenant, 'hoa-lac')
+            for d in [date(2026, 12, 30), date(2026, 12, 22)]:
+                with self.assertRaises(crm_auth.AuthError):
+                    crm_auth.session(token, store, today=d)
             for wrong in ['', 'x' * 43, token[:-1]]:
                 with self.assertRaises(crm_auth.AuthError):
                     crm_auth.session(wrong, store, today=day)
@@ -294,6 +299,42 @@ class R13(unittest.TestCase):
             self.assertEqual((a['tenant'], a['role'], a['kind'], a['call']['tool']), ('an-phu', 'sales', 'tool', 'kpi'))
             self.assertEqual(len(a['token_id']), 12)
             self.assertEqual((b['kind'], b['tenant']), ('auth_error', None))
+
+
+
+class R14(unittest.TestCase):
+    def test_token_never_echoed_from_command_line(self):
+        import subprocess
+        secret = 'GIA-TRI-BI-MAT-' + 'z' * 24
+        for args in (['--token', secret], ['--token-file', secret], ['--tok', secret]):
+            r = subprocess.run([sys.executable, 'crm_ask.py', *args, '--no-log', 'x'], capture_output=True, text=True,
+                               cwd=Path(__file__).resolve().parent, env={'PATH': '', 'LOCALQA_CRM_TOKEN': ''})
+            self.assertNotEqual(r.returncode, 0, args)
+            self.assertNotIn(secret, r.stdout + r.stderr, args)
+
+    def test_log_permission_reset_on_every_write(self):
+        import os
+        import crm_log
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'q.jsonl'
+            log.write_text('', encoding='utf-8')
+            os.chmod(log, 0o644)
+            crm_log.record('x', 'refuse', path=log)
+            self.assertEqual(os.stat(log).st_mode & 0o777, 0o600)
+
+    def test_dates_writes_and_durations(self):
+        for q, as_of in [('Lead mới tháng 12/2026 chốt mùng 10/12/2026', '2026-12-10'),
+                         ('Tiền thu tháng 1/2027 đến mồng 5 tháng 1 năm 2027', '2027-01-05'),
+                         ('Công nợ tính đến ngày 15 tháng 12/2026', '2026-12-15')]:
+            self.assertEqual(route(q)['call']['args'].get('as_of'), as_of, q)
+        for q in ['Lead mới tháng 12/2026 tính đến 15/12', 'Công nợ tháng 12/2026 tính tới ngày 15 tháng 12',
+                  'Tháng 12/2026 công nợ tính đến ngày 15']:
+            self.assertEqual(route(q)['kind'], 'clarify', q)
+        for q in ['Ghi thêm một khoản thu 5 triệu tháng 12/2026', 'Nhập thêm 3 lead cho tháng 11/2026',
+                  'Tháng 11/2026 khách trả tiền chậm mấy ngày', 'Tháng 11/2026 nợ quá hạn bao nhiêu ngày']:
+            self.assertEqual(route(q)['kind'], 'refuse', q)
+        self.assertEqual(route('Nợ quá hạn trên 90 ngày tháng 12/2026')['call']['tool'], 'aging')
+        self.assertEqual(route('Lead tạo mới tháng 11/2026')['call']['args']['metric'], 'new_leads')
 
 
 if __name__ == '__main__':

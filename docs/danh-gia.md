@@ -93,7 +93,7 @@ rm -rf models/multilingual-e5-small/.cache
 
 ### E5 làm bước dự phòng (R6, `--semantic` từ R7)
 
-[experiments/r6_e5_du_phong/](../experiments/r6_e5_du_phong/README.md) giữ nguyên V1, và chỉ khi V1 từ chối mới dùng E5 + Qwen/LoRA đọc + model gốc kiểm chứng. Trên lô niêm phong R6 (52 câu): tìm đúng **17/33** so với 4/33 của V1, nhưng thêm **1 câu trả nhầm**. Từ R7, bước này có trong ứng dụng dưới dạng tùy chọn `--semantic` ([semantic.py](../semantic.py)), tắt mặc định và luôn kèm cảnh báo. Đo bằng:
+[experiments/r6_e5_du_phong/](../experiments/r6_e5_du_phong/README.md) giữ nguyên V1, và chỉ khi V1 từ chối mới dùng E5 + Qwen/LoRA đọc + model gốc kiểm chứng. Trên lô niêm phong R6 (52 câu): tìm đúng **17/33** so với 4/33 của V1, nhưng thêm **2 câu sai** trên kho CRM: 1 câu trả nhầm dòng và 1 câu trả lời khi phải từ chối. Từ R7, bước này có trong ứng dụng dưới dạng tùy chọn `--semantic` ([semantic.py](../semantic.py)), tắt mặc định và luôn kèm cảnh báo. Đo bằng:
 
 ```bash
 .venv-rag/bin/python evaluate_rag.py --eval-file eval/independent_r6.json --semantic models/multilingual-e5-small

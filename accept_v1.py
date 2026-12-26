@@ -15,6 +15,13 @@ if __name__=='__main__':
     run('-m','unittest','-v','test_local')
     run('-m','unittest','discover','-s','demo_business','-v')
     run('-m','unittest','-v','test_v4')
+    # R14: test Processor V2 cần python-docx và numpy (.venv-processor). Thiếu thì in rõ là bỏ qua.
+    import importlib.util
+    missing=[m for m in ('docx','numpy') if importlib.util.find_spec(m) is None]
+    if missing:
+        print('BỎ QUA tests_processor: thiếu '+', '.join(missing))
+    else:
+        run('-m','unittest','discover','-s','tests_processor','-v')
     # Câu đã dạy (gồm ví dụ README) phải trả đúng; tập gaps không được có câu trả nhầm.
     run('evaluate_rag.py','--strict','--train-recall')
     run('evaluate_rag.py','--eval-file','eval/rag_eval_gaps.json','--fail-on-dangerous')
@@ -59,4 +66,5 @@ if __name__=='__main__':
         run('evaluate_tools.py',*tools,'--eval-file','eval/tools_semantic_dev.json','--fail-on-dangerous')
         run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r12.json','--fail-on-dangerous')
         run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r13.json','--fail-on-dangerous')
+        run('evaluate_tools.py',*tools,'--eval-file','eval/tools_independent_r14.json','--fail-on-dangerous')
     print('PASS · V1 offline')

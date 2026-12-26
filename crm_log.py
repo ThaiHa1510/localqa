@@ -31,6 +31,7 @@ def record(question, kind, token_id=None, session=None, call=None, semantic=Fals
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    os.fchmod(fd, 0o600)            # R14: đặt lại quyền ở mỗi lần ghi, kể cả tệp đã có sẵn
     with os.fdopen(fd, 'a', encoding='utf-8') as f:
         f.write(json.dumps(entry, ensure_ascii=False) + '\n')
     return entry

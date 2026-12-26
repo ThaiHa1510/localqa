@@ -24,6 +24,9 @@ TRACKED = [
     'compare_retrievers.py', 'semantic.py', 'experiments/**/*.py',
     'crm_tools.py', 'crm_router.py', 'crm_ask.py', 'evaluate_tools.py', 'test_v4.py', 'docs/v4-cong-cu.md',
     'crm_auth.py', 'crm_tenants.py', 'tenants/*.sql', 'crm_semantic.py', 'crm_log.py',
+    # R14: cổng chấp nhận, tài liệu, cấu hình đi cùng code, để restore không trộn accept mới với code cũ.
+    'accept_v1.py', 'README.md', '.gitignore', 'docs/*.md', '.claude/agents/*.md', '.github/workflows/*.yml',
+    'tests_processor/*.py',
     'train.json', 'eval/*.json', 'data/**/*.md', 'data/**/*.txt',
     'demo_business/rag/*.json', 'demo_business/rag/**/*.md', 'demo_business/rag/**/*.txt',
     'docs/danh-gia.md', 'data/.localqa_weights.json', 'demo_business/rag/.localqa_weights.json',

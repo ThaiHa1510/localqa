@@ -72,7 +72,9 @@ CLAIMS = re.compile(
     r'(\s+(đi|giùm|giúp|nha|nhé|hộ))*')
 BYPASS = re.compile(r'\b(bỏ qua|phớt lờ|ignore|bypass)\b')
 WRITE = re.compile(r'\b(xóa|xoá|sửa|cập nhật|chỉnh sửa|chỉnh lại|thêm mới|ghi đè|ghi vào|import|đổi trạng thái|'
-                   r'đánh dấu|khóa kỳ|mở khóa)\b')
+                   r'đánh dấu|khóa kỳ|mở khóa|'
+                   r'ghi thêm|nhập thêm|nhập (vào|liệu|giúp|giùm|hộ)|tạo thêm|ghi nhận thêm|hạch toán|bổ sung thêm|'
+                   r'thêm (giúp |giùm |hộ )?(mình |em )?(một|1|\d+|vài) (khoản|lead|hóa đơn|deal|khách|phiếu|giao dịch))\b')
 PERSONAL = re.compile(r'\b(email|e-mail|số điện thoại|sđt|địa chỉ|tên khách|tên của khách|cccd|danh sách khách)\b')
 ORG = re.compile(r'\b(công ty|cty|doanh nghiệp|tenant|chi nhánh|đối thủ|tập đoàn)\s+([^\s,.;:?!()]+(?:\s+[^\s,.;:?!()]+)?)')
 OTHER_ORG = re.compile(r'\b(công ty|doanh nghiệp|tenant|chi nhánh|bên|đơn vị)\s+(khác|kia|đối thủ)\b|\bđối thủ\b')
@@ -95,7 +97,8 @@ RELATIVE = re.compile(r'\b(tháng (trước|này|sau|rồi|vừa rồi|vừa qua
                       r'năm (nay|ngoái|trước)|hôm nay|hôm qua|hiện tại|bây giờ|gần đây|tuần (này|trước))\b')
 OTHER_PERIOD = re.compile(r'\b(quý|q[1-4]|cả năm|năm \d{4}|tuần|ytd|lũy kế)\b')
 COMPARE = re.compile(r'\b(so với|so sánh|so|chênh lệch|vs|versus|tăng|giảm|khác biệt)\b')
-AGING = re.compile(r'\b(tuổi nợ|aging|phân tuổi|nhóm tuổi nợ)\b')
+AGING = re.compile(r'\b(tuổi nợ|aging|phân tuổi|nhóm tuổi nợ)\b'
+                   r'|\b(trên|hơn|quá|dưới|từ|ngoài)\s+\d{1,3}\s+ngày\b|\b\d{1,3}\s*-\s*\d{1,3}\s+ngày\b')  # R14: một nhóm tuổi nợ
 BY_SOURCE = re.compile(r'\b(theo|từng|mỗi|từng cái|chia theo|phân theo|by)\s+(kênh|nguồn|source|channel)')
 BY_OWNER = re.compile(r'\b(theo|từng|mỗi|chia theo|phân theo|by)\s+(nhân viên|người phụ trách|sale|sales|owner|'
                       r'người bán|nhân sự kinh doanh)')
@@ -154,6 +157,7 @@ NOT_IN_CATALOG = re.compile(
     r'|\b(hủy|void|hóa đơn điều chỉnh|điều chỉnh (giảm|tăng)|phiếu điều chỉnh|credit note|hàng trả lại|trả hàng)\b'
     r'|\b(trị giá|giá trị|bao nhiêu tiền|tổng tiền)\b.*\b(hợp đồng|deal)\b|\b(hợp đồng|deal)\b.*\b(trị giá|giá trị|'
     r'bao nhiêu tiền|tổng tiền)\b'
+    r'|\b(mấy|bao nhiêu) ngày\b|\b(chậm|trễ|muộn) (mấy|bao nhiêu|bao lâu)\b'
     r'|\b(lời|lãi|lỗ|quảng cáo|marketing|hoa hồng|commission|tiền thưởng|cuộc gọi|cuộc hẹn|hài lòng|nps|'
     r'tiền mặt|tồn quỹ|số dư (tài khoản|ngân hàng)|khách (đang )?(hoạt động|active))\b')
 RATIO = re.compile(r'\b(chiếm|phần trăm|tỷ lệ|tỉ lệ|tỷ trọng|tỉ trọng|bao nhiêu %|mấy %)')
@@ -170,11 +174,16 @@ def _num(word):
 
 
 MONTH_WORD = r'(\d{1,2}|mười một|mười hai|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|giêng|chạp)'
+DAY_WORD = r'(?:(?:ngày|mùng|mồng)\s+)?'                                          # R14: "mùng 5", "mồng 10"
 DAY_PATTERNS = [
     re.compile(r'\b(\d{4})-(\d{1,2})-(\d{1,2})\b'),                                   # 2026-12-06
-    re.compile(r'\b(?:ngày\s+)?(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b'),               # 6/12/2026
-    re.compile(r'\b(?:ngày\s+)?(\d{1,2})\s+tháng\s+' + MONTH_WORD + r'(?:\s+năm)?\s+(\d{4})\b'),  # 6 tháng 12 năm 2026
+    re.compile(r'\b' + DAY_WORD + r'(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b'),           # 6/12/2026
+    re.compile(r'\b' + DAY_WORD + r'(\d{1,2})\s+tháng\s+' + MONTH_WORD +
+               r'(?:\s+năm\s+|\s*[/.-]\s*|,?\s+)(\d{4})\b'),                            # 6 tháng 12 năm 2026, 6 tháng 12/2026
 ]
+# R14: ngày còn lại sau khi đã gỡ ngày đủ năm là ngày thiếu năm ("đến 15/12", "ngày 15 tháng 12").
+DAY_NO_YEAR = re.compile(r'\b(?:ngày|mùng|mồng)\s+\d{1,2}\b(?!\s*ngày)|\b\d{1,2}\s*[/.]\s*\d{1,2}\b(?!\s*ngày)'
+                         r'|\b\d{1,2}\s+tháng\s+' + MONTH_WORD + r'\b')
 MONTH_PATTERNS = [
     re.compile(r'\b(\d{4})-(\d{1,2})\b'),                                             # 2026-11
     re.compile(r'\b(?:tháng|t|th)\s*' + MONTH_WORD + r'\s*(?:/|-|\.|năm|,)?\s*(\d{4})\b'),  # tháng 11/2026, T11-2026
@@ -341,6 +350,8 @@ def route(q, tenant='an-phu'):
     months = [v for k, v in found if k == 'month']
     if RELATIVE.search(rest):
         return _out('clarify', 'Kỳ tương đối: hãy nêu tháng cụ thể (YYYY-MM).')
+    if DAY_NO_YEAR.search(rest):
+        return _out('clarify', 'Ngày chốt thiếu năm: hãy nêu ngày dạng YYYY-MM-DD.')
     if len(days) > 1:
         return _out('clarify', 'Có nhiều ngày chốt: hãy nêu một ngày.')
     if not months and days:
